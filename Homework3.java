@@ -1,10 +1,11 @@
 import java.math.BigInteger;
 import java.nio.file.*;
 import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.util.*;
 
 /**
- * Homework 3 - toy ECC scheme (secp256k1, small private key) vs Caesar cipher, and two attacks.
+ * Homework 2 - toy ECC scheme (secp256k1, small private key) vs Caesar cipher, and two attacks.
  * Standard library only.  Run:  java Homework3.java      (needs corpus.txt and test.txt in the same folder)
  *
  *  A. toy hybrid EC-ElGamal scheme     B. Caesar cipher       C. statistics of the ciphertexts
@@ -85,7 +86,14 @@ public class Homework3 {
         outC2[0] = xor(msg, keystream(S, msg.length));
         return new BigInteger[][]{C1};
     }
+    // reject points off the curve (invalid-curve attack): coordinates in [0,p) and y^2 = x^3 + 7 (mod p)
+    static boolean onCurve(BigInteger[] A) {
+        if (A == null) return false;
+        for (BigInteger v : A) if (v.signum() < 0 || v.compareTo(P) >= 0) return false;
+        return A[1].pow(2).subtract(A[0].pow(3)).subtract(BigInteger.valueOf(7)).mod(P).signum() == 0;
+    }
     static byte[] decrypt(BigInteger k, BigInteger[] C1, byte[] C2) throws Exception {
+        if (!onCurve(C1)) throw new IllegalArgumentException("C1 is not a point of secp256k1");
         return xor(C2, keystream(mul(k, C1), C2.length));
     }
 
@@ -185,16 +193,17 @@ public class Homework3 {
     static String line() { return "=".repeat(72); }
 
     public static void main(String[] args) throws Exception {
-        Random rnd = new Random(2026);                       // fixed seed -> reproducible
+        Random rnd = new Random(2026);                       // fixed seed: reproducible EXPERIMENTS only
+        SecureRandom secure = new SecureRandom();            // keys k and r of the scheme must be unpredictable
         String dir = args.length > 0 ? args[0] : ".";
         // ---------------- A ----------------
         System.out.println(line() + "\nA. TOY ECC SCHEME ON secp256k1  (private key restricted to [1, 2^20])\n" + line());
-        BigInteger k = BigInteger.valueOf(1 + (long) (rnd.nextDouble() * K_MAX));
+        BigInteger k = BigInteger.valueOf(1 + (long) (secure.nextDouble() * K_MAX));
         BigInteger[] Q = mul(k, G);
         System.out.println("private key k   = " + k + "   (secret, " + k.bitLength() + " bits used out of 256)");
         System.out.println("public key  Q.x = " + hex32(Q[0]) + "\n            Q.y = " + hex32(Q[1]));
         byte[] msg = MESSAGE.getBytes("UTF-8"); byte[][] c2out = new byte[1][];
-        BigInteger[] C1 = encrypt(Q, msg, rnd, c2out)[0]; byte[] C2 = c2out[0];
+        BigInteger[] C1 = encrypt(Q, msg, secure, c2out)[0]; byte[] C2 = c2out[0];
         System.out.println("plaintext       = " + MESSAGE + "\nC1 = r*G  .x    = " + hex32(C1[0]) + "\nC2 (ciphertext) = " + hex(C2));
         System.out.println("decrypted       = " + new String(decrypt(k, C1, C2), "UTF-8") + "   -> " + (Arrays.equals(decrypt(k, C1, C2), msg) ? "OK" : "FAIL"));
         System.out.println("with key k+1    = " + hex(decrypt(k.add(BigInteger.ONE), C1, C2)).substring(0, 40) + "... (garbage)");
@@ -206,7 +215,7 @@ public class Homework3 {
         System.out.println("\n" + line() + "\nC. STATISTICAL PROPERTIES OF THE TWO CIPHERTEXTS (4000-character English text)\n" + line());
         StringBuilder sb = new StringBuilder(); while (sb.length() < 4000) sb.append(PROSE);
         String longPlain = sb.substring(0, 4000), longCaes = caesar(longPlain, 11);
-        byte[][] eo = new byte[1][]; encrypt(Q, longPlain.getBytes("UTF-8"), rnd, eo); byte[] eccLong = eo[0];
+        byte[][] eo = new byte[1][]; encrypt(Q, longPlain.getBytes("UTF-8"), secure, eo); byte[] eccLong = eo[0];
         int[] cp = new int[26], cc2 = new int[26], cb = new int[256];
         for (int v : toIdx(lettersOnly(longPlain))) cp[v]++;
         for (int v : toIdx(lettersOnly(longCaes))) cc2[v]++;
@@ -223,7 +232,7 @@ public class Homework3 {
         String corpus = lettersOnly(new String(Files.readAllBytes(Paths.get(dir, "corpus.txt")), "UTF-8"));
         String legal = lettersOnly(new String(Files.readAllBytes(Paths.get(dir, "test.txt")), "UTF-8"));
         train(corpus);
-        System.out.println("training corpus: " + corpus.length() + " letters (English prose)");
+        System.out.println("training corpus: " + corpus.length() + " letters (Python language reference)");
         Integer[] ord = new Integer[26]; for (int i = 0; i < 26; i++) ord[i] = i;
         Arrays.sort(ord, (a, b) -> Double.compare(p1[b], p1[a]));
         StringBuilder top = new StringBuilder(); for (int i = 0; i < 8; i++) top.append(String.format("%c:%.1f%% ", 'a' + ord[i], 100 * p1[ord[i]]));
@@ -233,7 +242,7 @@ public class Homework3 {
         for (int m = 0; m < 5; m++) System.out.printf("   %-11s -> key %d%n", NAMES[m], attack(m, ex));
         int[] lengths = {5, 10, 20, 40, 80, 160, 320};
         System.out.println();
-        experiment("Success rate, 400 random (window, key) pairs per length, test text = legal English (licenses):", legal, lengths, 400, rnd);
+        experiment("Success rate, 400 random (window, key) pairs per length, test text = legal English (GNU licences):", legal, lengths, 400, rnd);
         System.out.println();
         experiment("Same, test text = narrative prose (own passage, ~900 letters, windows overlap):", lettersOnly(PROSE), lengths, 400, rnd);
         System.out.println("\nRank of the TRUE key under bigram LL for very short ciphertexts (200 trials):");
@@ -287,5 +296,8 @@ public class Homework3 {
         for (int i = 0; i < old.length; i++) forged[pos + i] ^= old[i] ^ neu[i];
         System.out.println("attacker knows part of the plaintext, never the key, and edits the ciphertext:");
         System.out.println("   decrypted forged ciphertext: " + new String(decrypt(k, C1, forged), "UTF-8"));
+        BigInteger[] offCurve = {C1[0], C1[1].add(BigInteger.ONE).mod(P)};
+        try { decrypt(k, offCurve, C2); System.out.println("off-curve C1 accepted (BUG)"); }
+        catch (IllegalArgumentException e) { System.out.println("off-curve C1 rejected: " + e.getMessage()); }
     }
 }
