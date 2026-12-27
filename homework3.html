@@ -44,8 +44,8 @@ ul{margin:6px 0 6px 20px;padding:0}li{margin:4px 0}
   <table>
     <tr><th>Step</th><th>Operation</th><th>Role of the keys</th></tr>
     <tr><td>Key generation</td><td><code>k</code> random in [1, 2<sup>20</sup>] (restricted), <code>Q = k&middot;G</code></td><td><b>k</b> is the private key and stays secret; <b>Q</b> is the public key.</td></tr>
-    <tr><td>Encryption</td><td>fresh random 256-bit <code>r</code>; <code>C1 = r&middot;G</code>; <code>S = r&middot;Q</code>; keystream = SHA-256(S.x &#8214; counter); <code>C2 = m &oplus; keystream</code></td><td><b>r</b> is a one-time ephemeral key. Only the public key Q is needed.</td></tr>
-    <tr><td>Decryption</td><td><code>S = k&middot;C1</code> (equals <code>k&middot;r&middot;G = r&middot;Q</code>), same keystream, <code>m = C2 &oplus; keystream</code></td><td>Only the holder of <b>k</b> can rebuild the shared secret S.</td></tr>
+    <tr><td>Encryption</td><td>fresh random <code>r</code> from a cryptographically secure generator; <code>C1 = r&middot;G</code>; <code>S = r&middot;Q</code>; keystream = SHA-256(S.x &#8214; counter); <code>C2 = m &oplus; keystream</code></td><td><b>r</b> is a one-time ephemeral key. Only the public key Q is needed.</td></tr>
+    <tr><td>Decryption</td><td>check that <code>C1</code> is on the curve; <code>S = k&middot;C1</code> (equals <code>k&middot;r&middot;G = r&middot;Q</code>), same keystream, <code>m = C2 &oplus; keystream</code></td><td>Only the holder of <b>k</b> can rebuild the shared secret S.</td></tr>
   </table>
   <div class="controls">
     <label>Message<input id="em" class="w" value="MEET ME AT THE BRIDGE AT MIDNIGHT"></label>
@@ -78,7 +78,7 @@ ul{margin:6px 0 6px 20px;padding:0}li{margin:4px 0}
   <h3>Statistical properties (4000 characters: an English passage of about 1000 characters, repeated)</h3>
   <table>
     <tr><th></th><th>Plaintext</th><th>Caesar ciphertext</th><th>ECC ciphertext</th></tr>
-    <tr><td>Entropy (bits/symbol)</td><td>4.093</td><td>4.093</td><td>7.951 (about the maximum for 4000 samples)</td></tr>
+    <tr><td>Entropy (bits/symbol)</td><td>4.093</td><td>4.093</td><td>about 7.95 (about the maximum for 4000 samples)</td></tr>
     <tr><td>Index of coincidence</td><td>0.0706</td><td>0.0706</td><td>0.0039 (uniform bytes)</td></tr>
   </table>
   <p class="small sub">Caesar only relabels the letters, so every letter-frequency statistic is preserved (sorted letter counts are identical to the plaintext). The maximum entropy is log<sub>2</sub>26 = 4.70 bits for letters and log<sub>2</sub>256 = 8 bits for bytes, so each column must be read against its own maximum. The ECC ciphertext is a message XORed with a hash of an elliptic-curve point and looks uniform: nothing about the language leaks.</p>
@@ -86,7 +86,7 @@ ul{margin:6px 0 6px 20px;padding:0}li{margin:4px 0}
 
 <section>
   <h2>4. Statistical cryptanalysis of the Caesar cipher</h2>
-  <p><b>Algorithm.</b> Build a language model from a corpus (about 300,000 letters of English technical text, apparently Python documentation). For each of the 26 candidate keys, decrypt the ciphertext and score how English the result looks; return the best key. Four scorers were compared:</p>
+  <p><b>Algorithm.</b> Build a language model from a corpus (<a href="corpus.txt">corpus.txt</a>: about 300,000 letters of English technical text from the Python language reference, as distributed in the help topics of <code>pydoc</code>; the test text, <a href="test.txt">test.txt</a>, is made of GNU licence texts). For each of the 26 candidate keys, decrypt the ciphertext and score how English the result looks; return the best key. Four scorers were compared:</p>
   <ul>
     <li><b>peak = e</b>: the most frequent cipher letter is assumed to be <code>e</code> (letter-frequency analysis).</li>
     <li><b>chi-square</b> between the decrypted letter counts and the corpus frequencies.</li>
@@ -101,21 +101,21 @@ ul{margin:6px 0 6px 20px;padding:0}li{margin:4px 0}
   <h3>Success rate by ciphertext length (400 random windows and keys per length, test text = legal English, a different domain from the corpus)</h3>
   <table>
     <tr><th>Letters</th><th>peak = e</th><th>chi-square</th><th>unigram LL</th><th>bigram LL</th><th>trigram LL</th></tr>
-    <tr><td>5</td><td>13.0%</td><td>48.8%</td><td>49.3%</td><td>70.8%</td><td>68.8%</td></tr>
-    <tr><td>10</td><td>22.8%</td><td>80.8%</td><td>81.5%</td><td>95.5%</td><td>94.0%</td></tr>
-    <tr><td>20</td><td>31.0%</td><td>95.5%</td><td>98.3%</td><td>99.8%</td><td>100%</td></tr>
-    <tr><td>40</td><td>39.3%</td><td>99.3%</td><td>100%</td><td>100%</td><td>100%</td></tr>
-    <tr><td>80</td><td>47.8%</td><td>100%</td><td>100%</td><td>100%</td><td>100%</td></tr>
-    <tr><td>160</td><td>57.0%</td><td>100%</td><td>100%</td><td>100%</td><td>100%</td></tr>
+    <tr><td>5</td><td>12.8%</td><td>48.0%</td><td>49.3%</td><td>70.0%</td><td>68.8%</td></tr>
+    <tr><td>10</td><td>23.5%</td><td>81.0%</td><td>82.0%</td><td>95.0%</td><td>94.0%</td></tr>
+    <tr><td>20</td><td>30.5%</td><td>95.5%</td><td>98.3%</td><td>99.8%</td><td>100%</td></tr>
+    <tr><td>40</td><td>39.8%</td><td>99.3%</td><td>100%</td><td>100%</td><td>100%</td></tr>
+    <tr><td>80</td><td>46.5%</td><td>100%</td><td>100%</td><td>100%</td><td>100%</td></tr>
+    <tr><td>160</td><td>57.5%</td><td>100%</td><td>100%</td><td>100%</td><td>100%</td></tr>
     <tr><td>320</td><td>71.3%</td><td>100%</td><td>100%</td><td>100%</td><td>100%</td></tr>
   </table>
   <h3>Effectiveness and limitations</h3>
   <ul>
-    <li>From about 20-40 letters the key is recovered almost always; n-gram scorers are clearly better on short texts. A second, narrative-prose test text gave the same picture (bigram LL 94% at 10 letters, 100% from 20).</li>
+    <li>From about 20-40 letters the key is recovered almost always; bigram and trigram scorers are clearly better on short texts, while unigram scoring performs about the same as chi-square. A second, narrative-prose test text gave the same picture (bigram LL 94% at 10 letters, 100% from 20).</li>
     <li>The shortcut "most frequent letter is e" is fragile: it needs hundreds of letters and still fails about 29% of the time on legal text at 320 letters.</li>
-    <li>Very short texts are genuinely ambiguous: with bigrams the true key ranks first in 35% of trials at 3 letters, 79% at 5 and 92% at 8.</li>
+    <li>Very short texts are genuinely ambiguous: with bigrams the true key ranks first in 33% of trials at 3 letters, 78% at 5 and 92% at 8.</li>
     <li>No scorer wins every time. On the 27-letter message above, bigram LL chose key 22 while chi-square, unigram and trigram found the right key 7.</li>
-    <li>The attack needs a model of the right language and domain. On uniformly random "plaintext" chi-square succeeds in 5.0% of trials, close to chance (1/26 = 3.8%).</li>
+    <li>The attack needs a model of the right language and domain. On uniformly random "plaintext" chi-square succeeds in 3.5% of trials, close to chance (1/26 = 3.8%).</li>
   </ul>
 </section>
 
@@ -136,7 +136,7 @@ ul{margin:6px 0 6px 20px;padding:0}li{margin:4px 0}
     <tr><th>Attack</th><th>Key range</th><th>Result</th></tr>
     <tr><td>brute force</td><td>2<sup>12</sup> / 2<sup>16</sup></td><td>0.12 s / 1.6 s</td></tr>
     <tr><td>BSGS</td><td>2<sup>16</sup> / 2<sup>20</sup> / 2<sup>24</sup> / 2<sup>32</sup></td><td>0.06 s / 0.14 s / 0.40 s / 2.1 s (table of 257 ... 65,537 points)</td></tr>
-    <tr><td>BSGS on the scheme of section 1</td><td>2<sup>20</sup></td><td>key 648684 recovered in 0.04 s, message decrypted</td></tr>
+    <tr><td>BSGS on the scheme of section 1</td><td>2<sup>20</sup></td><td>the random key of the run is recovered in a fraction of a second, message decrypted</td></tr>
   </table>
   <h3>Extrapolated cost (same 29 &micro;s per operation)</h3>
   <table>
@@ -175,6 +175,7 @@ ul{margin:6px 0 6px 20px;padding:0}li{margin:4px 0}
   <p>The kangaroo (lambda) method is designed for a discrete logarithm known to lie in an interval, as here (<code>k</code> in [1, K]). A "tame" walk starts from a known multiple of <code>G</code> and a "wild" walk starts from <code>Q</code>; both take pseudo-random jumps that depend on the current point. Once the two walks land on the same point they follow the same path, and the difference of the distances travelled gives <code>k</code>. It needs about 2&radic;K group operations on average, like BSGS, but very little memory. It is probabilistic (a run can fail and be repeated) and is not implemented here.</p>
   <h3>From the design of the toy scheme (independent of key size)</h3>
   <ul>
+    <li><b>Invalid-curve attack</b> (fixed here): the point-addition formulas do not use the constant 7, so a decryption that accepts any <code>C1</code> also computes <code>k&middot;C1</code> on other, weaker curves. An attacker who can submit chosen points and observe the output could learn <code>k</code> piece by piece, even with a 256-bit key. Fix: reject every <code>C1</code> that does not satisfy <code>y&sup2; = x&sup3; + 7 (mod p)</code>.</li>
     <li><b>Malleability</b>: there is no authentication. An attacker who knows part of the plaintext can edit the ciphertext without the key. In the program, XORing at a known position turned <code>MIDNIGHT</code> into <code>NOON TIM</code> and the forged ciphertext decrypted without any error. Fix: a MAC over C1 and C2.</li>
     <li>A wrong key gives silent garbage instead of an error, for the same reason.</li>
     <li><code>r</code> must be fresh and unpredictable every time; reusing it reuses the keystream, and the XOR of two ciphertexts equals the XOR of the two plaintexts.</li>
@@ -184,6 +185,7 @@ ul{margin:6px 0 6px 20px;padding:0}li{margin:4px 0}
 </section>
 <section>
   <h2>Source code and data</h2>
+  <p>The keys <code>k</code> and <code>r</code> come from a secure random generator, so they change at every run; the fixed seed is used only to make the statistical experiments reproducible.</p>
   <p><a href="Homework3.java">Homework3.java</a> (run with <code>java Homework3.java</code>), <a href="corpus.txt">corpus.txt</a> (training corpus), <a href="test.txt">test.txt</a> (test text).</p>
 </section>
 </main>
@@ -200,6 +202,7 @@ function add(A,B){if(!A)return B;if(!B)return A;let l;
   else l=md((B[1]-A[1])*inv(B[0]-A[0]));
   const x=md(l*l-A[0]-B[0]);return[x,md(l*(A[0]-x)-A[1])];}
 const neg=A=>A&&[A[0],md(-A[1])];
+const onCurve=A=>!!A&&A.every(v=>v>=0n&&v<P)&&md(A[1]*A[1]-A[0]**3n-7n)===0n;
 function mul(k,Q){let R=null;while(k>0n){if(k&1n)R=add(R,Q);Q=add(Q,Q);k>>=1n;}return R;}
 const hx=n=>n.toString(16).padStart(64,"0");
 const pk=A=>A?A[0]+","+A[1]:"inf";
@@ -220,6 +223,7 @@ $("bEnc").onclick=async()=>{
   const k=BigInt(1+Math.floor(Number(rb(32)%BigInt(KMAX)))), Q=mul(k,G);
   const r=rb(256)%(2n**255n)+1n, C1=mul(r,G), S=mul(r,Q);
   const C2=xor(m,await ks(S,m.length));
+  if(!onCurve(C1)){$("eo").textContent="C1 is not on the curve: rejected.";return;}
   const S2=mul(k,C1), dec=xor(C2,await ks(S2,C2.length));
   const wrong=xor(C2,await ks(mul(k+1n,C1),C2.length));
   $("eo").textContent=
