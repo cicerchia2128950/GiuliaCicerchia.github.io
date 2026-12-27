@@ -44,7 +44,7 @@ pre{background:#0b1020;border:1px solid var(--border);border-radius:10px;padding
 </section>
 
 <section><h2>2. Test functions and accuracy at n = k = 1000</h2>
-<p>Seven functions from the assignment. Exact values: 2, 1/3, 2, 1/4, 2, 1/2 and Si(π) = 1.8519370519824662 (<code>scipy.special.sici</code>). Entries are absolute errors.</p>
+<p>Seven functions from the assignment; sin(x)/x is extended by continuity at the origin, f(0) = 1. Exact values: 2, 1/3, 2, 1/4, 2, 1/2 and Si(π) = 1.8519370519824662 (<code>scipy.special.sici</code>). Entries are absolute errors.</p>
 <div class="tw"><table><tr><th>f</th><th>exact ∫f</th><th>Riemann left</th><th>Riemann midpoint</th><th>Lebesgue lower</th><th>Lebesgue mid-level</th></tr><tr><td>sin(x) on [0,π]</td><td>2</td><td class="">1.6e-06</td><td class="">8.2e-07</td><td class="b">1.6e-03</td><td class="">1.8e-05</td></tr><tr><td>x² on [0,1]</td><td>0.3333333333</td><td class="">5.0e-04</td><td class="">8.3e-08</td><td class="">4.9e-04</td><td class="">6.5e-06</td></tr><tr><td>1 | 3 step at ½</td><td>2</td><td class="g">0</td><td class="g">0</td><td class="g">0</td><td class="">5.0e-04</td></tr><tr><td>|x−½| on [0,1]</td><td>0.25</td><td class="g">0</td><td class="g">0</td><td class="">2.5e-04</td><td class="g">5.6e-17</td></tr><tr><td>1/√x on (0,1]</td><td>2</td><td class="b">undefined, f(0)=∞</td><td class="b">1.9e-02</td><td class="b">4.7e-02</td><td class="b">3.2e-02</td></tr><tr><td>1 | 0 step at ½</td><td>0.5</td><td class="g">0</td><td class="g">0</td><td class="g">0</td><td class="">2.5e-04</td></tr><tr><td>sin(x)/x on [0,π]</td><td>1.851937052</td><td class="b">1.6e-03</td><td class="">1.3e-07</td><td class="b">1.6e-03</td><td class="">1.6e-05</td></tr></table></div>
 <p class="muted">Green: error &lt; 10⁻⁹. Red: error &gt; 10⁻³ or undefined. The exact zeros for the step functions depend on grid alignment (see §3).</p>
 </section>
@@ -453,7 +453,7 @@ if __name__ == &quot;__main__&quot;:
 <li><b>Series.</b> (a) The alternating Maclaurin series from the notes: Φ(x) = ½ + (1/√(2π)) Σ (−1)<sup>k</sup> x<sup>2k+1</sup>/(2<sup>k</sup> k! (2k+1)). (b) An all-positive-terms series obtained by factoring out φ(x): Φ(x) = ½ + φ(x) Σ x<sup>2k+1</sup>/(1·3·5···(2k+1)).</li>
 <li><b>erf / erfc relation</b>: ½(1+erf(x/√2)) and ½erfc(−x/√2) with C library routines (scipy.special).</li>
 <li><b>Continued fraction</b> for the tail (Laplace): Q(x) = 1−Φ(x) = φ(x) / (x + 1/(x + 2/(x + 3/(x + …)))), x &gt; 0, evaluated backwards to a fixed depth.</li>
-<li><b>My “efficient” method — hybrid</b>: positive-term series for |x| ≤ 2, continued fraction (depth 120) for |x| &gt; 2, with Φ(−x) = Q(x) computed directly so that the lower tail keeps relative accuracy; Φ(x)=1−Q(x) for large positive x.</li>
+<li><b>My “efficient” method — hybrid</b>: positive-term series, applied directly to x (of either sign), for |x| ≤ 2; continued fraction (depth 120) for |x| &gt; 2, where Φ(x) = Q(−x) for x &lt; −2, computed directly so that the lower tail keeps relative accuracy, and Φ(x) = 1 − Q(x) for x &gt; 2.</li>
 <li><b>Abramowitz–Stegun 26.2.17</b> polynomial approximation (advertised absolute error &lt; 7.5·10⁻⁸), as an example of a cheap fixed-accuracy approximation.</li>
 </ol></section>
 
@@ -495,7 +495,7 @@ if __name__ == &quot;__main__&quot;:
 <li>Φ is not elementary (Liouville/Rosenlicht: h′ − xh = 1 has no rational solution), but has an exact analytic form through erf; numbers still require algorithms.</li>
 <li>Quadrature is simple and Gauss–Legendre is very accurate for moderate |x|, but all quadrature on ∫₀ˣ loses relative accuracy in the tails.</li>
 <li>The series of the notes is valid but numerically unstable for x ≳ 3; the all-positive series fixes this, but needs tens of terms for |x| up to 8.</li>
-<li>Best practical recipe: erfc-based evaluation (library) or my hybrid: relative error ≲ 10⁻¹⁴ over the whole range tested, with Φ(−x) always computed as a tail.</li>
+<li>Best practical recipe: erfc-based evaluation (library) or my hybrid: relative error ≲ 10⁻¹⁴ over the whole range tested, with the far lower tail (x &lt; −2 in the hybrid) computed directly as a tail.</li>
 </ul>
 <p class="muted">Limitations: timing is machine- and language-dependent; the hybrid cut-off and depth were tuned on [−9,9] only; for |x| &gt; 12 not tested (underflow of Φ occurs near x ≈ −38).</p></section>
 
@@ -745,3 +745,4 @@ if __name__ == &quot;__main__&quot;:
 </pre></details></section>
 
 <p class="muted" style="margin-top:30px">Giulia Cicerchia, Cybersecurity Sapienza</p></div></body></html>
+
