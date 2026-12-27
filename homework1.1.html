@@ -163,7 +163,7 @@
 
       <h3>Interpretation</h3>
       <ul>
-        <li><b>Distribution of x and y.</b> The histograms are essentially flat, but this comes from the algebra and not from "randomness". The map k→kG is a bijection onto the subgroup, so no point is repeated. Every x appears exactly twice (as +y and -y) and, for p = 10007, every y appears exactly once (because p ≡ 2 mod 3, the cube map is a bijection). Only about half of the possible x values are ever used (those for which x³+7 is a quadratic residue), which is why H(x) is one bit below log2 p.</li>
+        <li><b>Distribution of x and y.</b> The histograms are essentially flat, but this comes from the algebra and not from "randomness". The map k→kG is a bijection onto the subgroup, so no point is repeated. Every x appears exactly twice (as +y and -y), except the x of the point with y = 0, which appears once, and, for p = 10007, every y appears exactly once (because p ≡ 2 mod 3, the cube map is a bijection). Only about half of the possible x values are ever used (those for which x³+7 is a quadratic residue), which is why H(x) is one bit below log2 p.</li>
         <li><b>Bits.</b> The inner bits of x and y are balanced (about 0.50). The top bits are biased because the coordinates lie in [0, p-1] and p is not a power of 2: for p = 10007 < 2<sup>14</sup>, the top bit is 1 only 18% of the time and the next two bits about 41%. This is a property of the encoding, not of the function.</li>
         <li><b>Correlation between input and output.</b> For p = 10007 the linear correlations between k and x or y and the lag-1 autocorrelation are all below 0.01 in absolute value: nearby private keys give public keys that look unrelated. The values for p = 17 are not meaningful because there are only 8 points. However, the scatter plot of k vs x is not structureless: it is mirror-symmetric around n/2 because x((n-k)G) = x(kG).</li>
         <li><b>Avalanche-like behaviour.</b> Flipping one bit of k changes about 48% of the output bits, close to the ideal 50% of a good hash (0.483 vs 0.500 for the reference mixing function). This must be read with care. Flipping bit i changes k by ±2<sup>i</sup>, so Q changes to Q ± 2<sup>i</sup>G, an exact algebraic relation that anyone can compute. The coordinates look very different, but the relation between the two outputs is fully known (the function is a group homomorphism). The apparent avalanche is therefore a consequence of the coordinates looking pseudo-random, not a design property.</li>
@@ -182,7 +182,7 @@
         <li><b>Compression:</b> arbitrary-length input to fixed-length output, so collisions must exist but be infeasible to find (collision resistance, second-preimage resistance). kG has no collisions on [1, n-1] and takes a number, not an arbitrary message.</li>
         <li><b>A strict avalanche effect</b> with no exploitable relation between outputs. In kG the relation Q' = Q ± 2<sup>i</sup>G is public.</li>
         <li><b>No algebraic structure.</b> A hash must not be homomorphic or have symmetries such as x(kG) = x(-kG).</li>
-        <li><b>Uniformity over the whole output space.</b> The output of kG is a curve point, so only about half of the (x, y) space is occupied and every output satisfies the curve equation.</li>
+        <li><b>Uniformity over the whole output space.</b> The output of kG is a curve point, so only about p of the p² possible (x, y) pairs can occur (a fraction of about 1/p), because every output satisfies the curve equation. Only the x coordinate alone takes about half of its possible values.</li>
       </ul>
 
       <h3>Conclusion and caveats</h3>
@@ -345,7 +345,7 @@
     const built = kEff === n ? { steps: [], result: null } : buildSteps(kEff, G, p, mode);
     S.steps = built.steps;
     S.Q = kEff === n ? null : sg.pts[kEff];
-    const check = kEff === n ? true : same(built.result, S.Q);
+    const check = kEff === n ? true : same(buildSteps(kEff, G, p, "dbl").result, S.Q);
 
     $("pubkey").innerHTML = `TOY PUBLIC KEY &nbsp; Q = ${k}&middot;G = ${ptStr(S.Q)}`;
     $("curveinfo").innerHTML =
@@ -565,7 +565,8 @@
     }
     const avC = sumCurve.map((s, i) => cntCurve[i] ? s / cntCurve[i] : 0);
     const avH = sumHash.map((s, i) => cntCurve[i] ? s / cntCurve[i] : 0);
-    const meanC = avC.reduce((a, b) => a + b, 0) / kb, meanH = avH.reduce((a, b) => a + b, 0) / kb;
+    const used = cntCurve.filter(c => c > 0).length; // skip bits of k with no valid pair
+    const meanC = avC.reduce((a, b) => a + b, 0) / used, meanH = avH.reduce((a, b) => a + b, 0) / used;
     barChart($("av"), avC, { max: 1, ref: 0.5, xlabels: [[0, "bit 0 of k"], [kb - 1, "bit " + (kb - 1)]] });
 
     const rKX = pearson(ks, xs), rKY = pearson(ks, ys);
