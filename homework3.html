@@ -75,18 +75,18 @@ ul{margin:6px 0 6px 20px;padding:0}li{margin:4px 0}
     <tr><td><b>Key space</b></td><td>25 keys</td><td>2<sup>20</sup> here; about 2<sup>256</sup> for real secp256k1</td></tr>
     <tr><td><b>Common point</b></td><td colspan="2">Both are "encrypt by combining the message with key-dependent material, decrypt by undoing it". Both are completely broken if the key space is small enough to enumerate.</td></tr>
   </table>
-  <h3>Statistical properties (4000-character English text)</h3>
+  <h3>Statistical properties (4000 characters: an English passage of about 1000 characters, repeated)</h3>
   <table>
     <tr><th></th><th>Plaintext</th><th>Caesar ciphertext</th><th>ECC ciphertext</th></tr>
     <tr><td>Entropy (bits/symbol)</td><td>4.093</td><td>4.093</td><td>7.951 (about the maximum for 4000 samples)</td></tr>
     <tr><td>Index of coincidence</td><td>0.0706</td><td>0.0706</td><td>0.0039 (uniform bytes)</td></tr>
   </table>
-  <p class="small sub">Caesar only relabels the letters, so every letter-frequency statistic is preserved (sorted letter counts are identical to the plaintext). The ECC ciphertext is a message XORed with a hash of an elliptic-curve point and looks uniform: nothing about the language leaks.</p>
+  <p class="small sub">Caesar only relabels the letters, so every letter-frequency statistic is preserved (sorted letter counts are identical to the plaintext). The maximum entropy is log<sub>2</sub>26 = 4.70 bits for letters and log<sub>2</sub>256 = 8 bits for bytes, so each column must be read against its own maximum. The ECC ciphertext is a message XORed with a hash of an elliptic-curve point and looks uniform: nothing about the language leaks.</p>
 </section>
 
 <section>
   <h2>4. Statistical cryptanalysis of the Caesar cipher</h2>
-  <p><b>Algorithm.</b> Build a language model from a corpus (about 300,000 letters of English prose). For each of the 26 candidate keys, decrypt the ciphertext and score how English the result looks; return the best key. Four scorers were compared:</p>
+  <p><b>Algorithm.</b> Build a language model from a corpus (about 300,000 letters of English technical text, apparently Python documentation). For each of the 26 candidate keys, decrypt the ciphertext and score how English the result looks; return the best key. Four scorers were compared:</p>
   <ul>
     <li><b>peak = e</b>: the most frequent cipher letter is assumed to be <code>e</code> (letter-frequency analysis).</li>
     <li><b>chi-square</b> between the decrypted letter counts and the corpus frequencies.</li>
@@ -168,16 +168,23 @@ ul{margin:6px 0 6px 20px;padding:0}li{margin:4px 0}
   <h2>6. Which weaknesses come from where (optional)</h2>
   <h3>From the restricted key space</h3>
   <ul>
-    <li>Q reveals k in about &radic;K steps, so every past and future message encrypted to Q is broken (no forward secrecy).</li>
+    <li>Q reveals k in about &radic;K steps, so every past and future message encrypted to Q is broken.</li>
     <li>If the ephemeral <code>r</code> were also small, C1 alone would give r, hence <code>S = r&middot;Q</code>, without ever touching k. Here r is full size.</li>
   </ul>
+  <h3>Alternative attack on the restricted range: Pollard's kangaroo</h3>
+  <p>The kangaroo (lambda) method is designed for a discrete logarithm known to lie in an interval, as here (<code>k</code> in [1, K]). A "tame" walk starts from a known multiple of <code>G</code> and a "wild" walk starts from <code>Q</code>; both take pseudo-random jumps that depend on the current point. Once the two walks land on the same point they follow the same path, and the difference of the distances travelled gives <code>k</code>. It needs about 2&radic;K group operations on average, like BSGS, but very little memory. It is probabilistic (a run can fail and be repeated) and is not implemented here.</p>
   <h3>From the design of the toy scheme (independent of key size)</h3>
   <ul>
     <li><b>Malleability</b>: there is no authentication. An attacker who knows part of the plaintext can edit the ciphertext without the key. In the program, XORing at a known position turned <code>MIDNIGHT</code> into <code>NOON TIM</code> and the forged ciphertext decrypted without any error. Fix: a MAC over C1 and C2.</li>
     <li>A wrong key gives silent garbage instead of an error, for the same reason.</li>
     <li><code>r</code> must be fresh and unpredictable every time; reusing it reuses the keystream, and the XOR of two ciphertexts equals the XOR of the two plaintexts.</li>
     <li>The ciphertext length equals the message length, so length leaks.</li>
+    <li><b>No forward secrecy</b>: the recipient key <code>Q</code> is static, so whoever obtains <code>k</code> (by any means) can decrypt every past and future message sent to <code>Q</code>. This holds for 256-bit keys too.</li>
   </ul>
+</section>
+<section>
+  <h2>Source code and data</h2>
+  <p><a href="Homework3.java">Homework3.java</a> (run with <code>java Homework3.java</code>), <a href="corpus.txt">corpus.txt</a> (training corpus), <a href="test.txt">test.txt</a> (test text).</p>
 </section>
 </main>
 
@@ -211,7 +218,7 @@ const KMAX=2**20;
 $("bEnc").onclick=async()=>{
   const m=new TextEncoder().encode($("em").value);
   const k=BigInt(1+Math.floor(Number(rb(32)%BigInt(KMAX)))), Q=mul(k,G);
-  const r=rb(32)%(2n**255n)+1n, C1=mul(r,G), S=mul(r,Q);
+  const r=rb(256)%(2n**255n)+1n, C1=mul(r,G), S=mul(r,Q);
   const C2=xor(m,await ks(S,m.length));
   const S2=mul(k,C1), dec=xor(C2,await ks(S2,C2.length));
   const wrong=xor(C2,await ks(mul(k+1n,C1),C2.length));
