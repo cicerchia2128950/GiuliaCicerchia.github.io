@@ -83,6 +83,8 @@ canvas{width:100%;height:auto;display:block}
   <div class="grid4" id="hs"></div>
   <h3>Average score S<sub>n</sub>/n (same horizontal range in all panels)</h3>
   <div class="grid4" id="ha"></div>
+  <h3>Normalized score S<sub>n</sub>/&radic;n, not centred (same horizontal range in all panels)</h3>
+  <div class="grid4" id="hn"></div>
   <h3>Standardized score (S<sub>n</sub> - n&mu;)/(&sigma;&radic;n), against N(0,1)</h3>
   <p class="sub small">For Rademacher this is exactly S<sub>n</sub>/&radic;n.</p>
   <div class="grid4" id="hw"></div>
@@ -92,7 +94,7 @@ canvas{width:100%;height:auto;display:block}
   <h2>5. LLN, variance and CLT as n grows</h2>
   <div class="grid">
     <div class="card"><h3>Fraction of attackers with |S<sub>n</sub>/n - &mu;| &gt; &epsilon; (orange: Chebyshev bound &sigma;&sup2;/(n&epsilon;&sup2;))</h3><canvas id="lln" width="520" height="260"></canvas></div>
-    <div class="card"><h3>Measured variance divided by theoretical variance: S<sub>n</sub> (blue), S<sub>n</sub>/n (green), S<sub>n</sub>/&radic;n (violet)</h3><canvas id="var" width="520" height="260"></canvas></div>
+    <div class="card"><h3>log<sub>10</sub> of the measured variance: S<sub>n</sub> (blue), S<sub>n</sub>/n (green), S<sub>n</sub>/&radic;n (violet)</h3><canvas id="var" width="520" height="260"></canvas></div>
     <div class="card"><h3>Kolmogorov distance between the standardized score and N(0,1)</h3><canvas id="ks" width="520" height="260"></canvas></div>
   </div>
   <div id="tab" style="margin-top:12px"></div>
@@ -108,9 +110,10 @@ canvas{width:100%;height:auto;display:block}
 <section>
   <h2>7. Comments</h2>
   <p><b>LLN.</b> The average S<sub>n</sub>/n of each attacker gets closer to &mu; as n grows. The fraction of attackers farther than &epsilon; from &mu; goes to 0 and stays under the Chebyshev bound, which is quite loose. So with many systems the average result of an attacker is almost deterministic.</p>
-  <p><b>Variance.</b> Var(S<sub>n</sub>) grows like n, Var(S<sub>n</sub>/n) goes to 0 like 1/n, and Var(S<sub>n</sub>/&radic;n) stays equal to &sigma;&sup2;. The measured ratios in the plot are close to 1 for all three, with some noise since only m trajectories are used. Dividing by &radic;n is the only choice that keeps the fluctuations visible without making them explode or vanish.</p>
-  <p><b>CLT.</b> In the Rademacher case the histogram of S<sub>n</sub>/&radic;n gets closer to the standard normal and the Kolmogorov distance decreases with n. For small n the histogram looks like a comb because S<sub>n</sub> only takes values with the same parity as n. With Bernoulli and p different from 1/2 the mean of S<sub>n</sub>/&radic;n is p&radic;n, which grows, so the score has to be centered first (see the third trajectory plot, where it drifts away).</p>
-  <p><b>n and m.</b> A larger n makes the total score larger (about n&mu;) and its spread larger (about &sigma;&radic;n), but the average becomes more precise. For the defender this means the percentage of penetrated systems can be predicted well when n is large, while the exact number cannot. The number of attackers m does not change the distribution of one attacker, it only changes how well we estimate it from the simulation: with larger m the Kolmogorov curve goes lower (section 6), roughly following 1/&radic;m. If the scores of the m attackers are added together the result is a walk of length mn, so the average has variance &sigma;&sup2;/(mn).</p>
+  <p><b>Variance.</b> Var(S<sub>n</sub>) grows like n, Var(S<sub>n</sub>/n) goes to 0 like 1/n, and Var(S<sub>n</sub>/&radic;n) stays equal to &sigma;&sup2;. In the plot (log scales) the three measured variances follow lines of slope 1, -1 and 0, and the table shows that they are close to the theoretical values. Dividing by &radic;n is the only choice that keeps the fluctuations visible without making them explode or vanish.</p>
+  <p><b>CLT.</b> In the Rademacher case the histogram of S<sub>n</sub>/&radic;n gets closer to the standard normal and the Kolmogorov distance decreases with n. For small n the histogram is visibly discrete, because S<sub>n</sub> only takes values with the same parity as n. With Bernoulli and p different from 1/2 the mean of S<sub>n</sub>/&radic;n is p&radic;n, which grows, so the score has to be centered first (see the uncentred histograms in section 4, where the centre moves to the right).</p>
+  <p><b>n and m.</b> A larger n makes the total score larger (about n&mu;) and its spread larger (about &sigma;&radic;n), but the average becomes more precise. For the defender this means the percentage of penetrated systems can be predicted well when n is large, while the exact number cannot. The number of attackers m does not change the distribution of one attacker, it only changes how well we estimate it from the simulation. The Kolmogorov distance has two sources: the discreteness of S<sub>n</sub> (of order 1/&radic;n, about 0.4/&radic;n for Rademacher), reduced by increasing n, and the sampling error (of order 1/&radic;m), reduced by increasing m. For large n the second one dominates, so the curve flattens and fluctuates (section 6).</p>
+  <p><b>Aggregate score.</b> The score of all attackers together, T = &Sigma;<sub>j</sub> S<sub>n</sub><sup>(j)</sup>, is a walk of length mn: it has mean mn&mu; and standard deviation &sigma;&radic;(mn). With Bernoulli it grows linearly in both n and m; with Rademacher it stays centred at 0 and its fluctuations grow like &radic;(mn). The average T/(mn) has variance &sigma;&sup2;/(mn), so it concentrates around &mu;.</p>
   <p><b>Limits of the model.</b> I assumed independent systems with the same probability. In real systems vulnerabilities are shared, so the increments would be correlated and the variance of S<sub>n</sub> would be larger than n&sigma;&sup2;.</p>
 </section>
 </main>
@@ -207,22 +210,29 @@ async function run(){
       if([10,100,1000,N].includes(n)&&!rows.some(r=>r.n===n))rows.push({n,ms,vs,ex:ex/m,d});
     }
     plot($("lln"),{logx:true,xmin:1,xmax:N,ymin:0,ymax:1,series:[{x:cps,y:lln,color:"#43d19e",w:2}],ref:{x:cps,y:cheb,color:"#ffb454"}});
-    plot($("var"),{logx:true,xmin:1,xmax:N,ymin:0,ymax:2,series:[{x:cps,y:vS,color:"#4da3ff"},{x:cps,y:vA,color:"#43d19e"},{x:cps,y:vN,color:"#b58cff"}],ref:{x:cps,y:cps.map(()=>1),color:"#ff6b6b"}});
+    const logv=(f,color)=>({x:cps,color,y:vS.map((r,i)=>Math.log10(f(r*sig*sig,cps[i])))});
+    plot($("var"),{logx:true,xmin:1,xmax:N,series:[logv((v,n)=>v*n,"#4da3ff"),logv((v,n)=>v/n,"#43d19e"),logv(v=>v,"#b58cff")]});
     plot($("ks"),{logx:true,xmin:1,xmax:N,ymin:0,ymax:0.6,series:[{x:cps,y:ks,color:"#ff6b6b",w:2}]});
     plot($("ksm"),{logx:true,xmin:1,xmax:N,ymin:0,ymax:0.6,series:msz.map((mm,i)=>({x:cps,y:ksm[i],color:COLS[i],w:1.6}))});
     $("legm").innerHTML=msz.map((mm,i)=>`<span style="color:${COLS[i]}">&#9632;</span> m = ${mm}`).join(" &nbsp; ");
     // histograms
     const sel=[10,100,1000,N].filter((v,i,a)=>v<=N&&a.indexOf(v)===i).map(v=>cps.indexOf(v));
-    let hs="",ha="",hw="";
+    let hs="",ha="",hw="",hn="";
     sel.forEach(c=>{const t=`<div class="card"><h3>n = ${cps[c]}</h3><canvas id="@${c}" width="300" height="190"></canvas></div>`;
-      hs+=t.replace("@","hs"+"");ha+=t.replace("@","ha");hw+=t.replace("@","hw");});
-    $("hs").innerHTML=hs.replace(/id="hs/g,'id="hs');$("ha").innerHTML=ha;$("hw").innerHTML=hw;
+      hs+=t.replace("@","hs"+"");ha+=t.replace("@","ha");hw+=t.replace("@","hw");hn+=t.replace("@","hn");});
+    $("hs").innerHTML=hs.replace(/id="hs/g,'id="hs');$("ha").innerHTML=ha;$("hw").innerHTML=hw;$("hn").innerHTML=hn;
     const half=3.5*sig/Math.sqrt(10),phi=x=>Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
-    sel.forEach(c=>{const n=cps[c],S=Array.from({length:m},(_,j)=>SC[j*C+c]),bins=Math.min(40,Math.max(12,n+1));
+    const nlo=mu*Math.sqrt(sel.length?cps[sel[0]]:1)-4*sig,nhi=mu*Math.sqrt(cps[sel[sel.length-1]])+4*sig;
+    sel.forEach(c=>{const n=cps[c],S=Array.from({length:m},(_,j)=>SC[j*C+c]);
       const sd=sig*Math.sqrt(n);
-      hist($("hs"+c),S,n*mu-3.5*sd,n*mu+3.5*sd,bins,x=>Math.exp(-((x-n*mu)**2)/(2*sd*sd))/(sd*Math.sqrt(2*Math.PI)));
+      // bins aligned with the values that S_n can take
+      const step=rad?2:1,base=rad?-n:0,w=step*Math.max(1,Math.round(7*sd/40/step));
+      const lo=base-step/2+step*Math.floor((n*mu-3.5*sd-base)/step),nb=Math.ceil((n*mu+3.5*sd-lo)/w),hi=lo+nb*w;
+      hist($("hs"+c),S,lo,hi,nb,x=>Math.exp(-((x-n*mu)**2)/(2*sd*sd))/(sd*Math.sqrt(2*Math.PI)));
       hist($("ha"+c),S.map(v=>v/n),mu-half,mu+half,40);
-      hist($("hw"+c),S.map(v=>(v-n*mu)/sd),-4,4,bins,phi);});
+      hist($("hw"+c),S.map(v=>(v-n*mu)/sd),(lo-n*mu)/sd,(hi-n*mu)/sd,nb,phi);
+      const rn=Math.sqrt(n),bw=w/rn,l2=lo/rn-bw*Math.ceil((lo/rn-nlo)/bw),k2=Math.ceil((nhi-l2)/bw);
+      hist($("hn"+c),S.map(v=>v/rn),l2,l2+k2*bw,k2);});
     const f=(x,d=3)=>x.toFixed(d);
     $("tab").innerHTML=`<table><tr><th>n</th><th>Var(S<sub>n</sub>): measured / theory (n&sigma;&sup2;)</th><th>Var(S<sub>n</sub>/n): measured / theory (&sigma;&sup2;/n)</th><th>Var(S<sub>n</sub>/&radic;n): measured / theory (&sigma;&sup2;)</th><th>mean of S<sub>n</sub>/n (&mu; = ${mu})</th><th>P(|S<sub>n</sub>/n - &mu;| &gt; &epsilon;) / Chebyshev</th><th>Kolmogorov distance</th></tr>`+
       rows.map(r=>`<tr><td>${r.n}</td><td>${f(r.vs,1)} / ${f(r.n*sig*sig,1)}</td><td>${(r.vs/(r.n*r.n)).toExponential(2)} / ${(sig*sig/r.n).toExponential(2)}</td><td>${f(r.vs/r.n)} / ${f(sig*sig)}</td><td>${f(r.ms/r.n)}</td><td>${f(r.ex)} / ${f(Math.min(1,sig*sig/(r.n*eps*eps)))}</td><td>${f(r.d)}</td></tr>`).join("")+`</table>`;
