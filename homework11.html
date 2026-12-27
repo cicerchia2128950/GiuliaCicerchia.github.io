@@ -12,25 +12,78 @@ window.MathJax = {
 </script>
 <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 <style>
-  body { max-width: 880px; margin: 2.2rem auto; padding: 0 1.1rem; font-family: Georgia, "Times New Roman", serif; line-height: 1.6; color: #222; }
-  h1 { margin-bottom: .2rem; }
-  h2 { margin-top: 2.6rem; border-bottom: 1px solid #ddd; padding-bottom: .25rem; }
-  h3 { margin-top: 1.8rem; }
-  a { color: #1f5fa8; }
-  img { max-width: 100%; height: auto; display: block; margin: 1rem auto .3rem; }
-  .cap { text-align: center; font-size: .92rem; color: #555; margin-bottom: 1.2rem; }
-  pre { background: #f5f5f5; padding: .8rem 1rem; overflow-x: auto; border-radius: 4px; font-size: .88rem; line-height: 1.4; }
-  code { font-family: Consolas, Menlo, monospace; }
-  table { border-collapse: collapse; margin: 1rem auto; font-size: .95rem; }
-  th, td { border: 1px solid #ccc; padding: .35rem .7rem; text-align: center; }
-  th { background: #f0f0f0; }
-  .sub { color: #555; margin-top: 0; }
-  .box { background: #f7fafd; border-left: 4px solid #1f5fa8; padding: .5rem 1rem; margin: 1rem 0; }
-</style>
+    :root {
+      --bg: #0f1420;
+      --panel: #171e2e;
+      --border: #2a3550;
+      --text: #e6eaf2;
+      --muted: #8d98b0;
+      --link: #4da3ff;
+      --accent: #ffb454;
+      --shadow: rgba(0, 0, 0, 0.25);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.65;
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 40px 24px 80px; }
+    a { color: var(--link); }
+    .back { display: inline-block; margin-bottom: 20px; text-decoration: none; color: var(--muted); }
+    .back:hover { color: var(--link); }
+    h1 { margin: 0; font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.1; letter-spacing: -0.04em; font-weight: 800; }
+    .subtitle { margin-top: 10px; color: var(--muted); font-size: 1.1rem; }
+    section {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 30px;
+      margin-top: 28px;
+      box-shadow: 0 8px 18px var(--shadow);
+    }
+    h2 { margin: 0 0 14px; color: var(--link); font-size: 1.7rem; letter-spacing: -0.03em; }
+    h3 { margin: 26px 0 8px; font-size: 1.15rem; color: var(--text); }
+    p { margin: 10px 0; }
+    .muted { color: var(--muted); }
+    .thm, .note {
+      border-left: 3px solid var(--link);
+      background: rgba(77, 163, 255, 0.07);
+      padding: 10px 16px;
+      margin: 14px 0;
+      border-radius: 0 10px 10px 0;
+    }
+    .note { border-left-color: var(--accent); background: rgba(255, 180, 84, 0.07); }
+    .proof { margin: 10px 0 16px; padding-left: 14px; border-left: 1px dashed var(--border); }
+    pre {
+      background: #0b101b;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+    code { font-family: Consolas, "Courier New", monospace; }
+    img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); margin: 10px 0; display: block; }
+    table { border-collapse: collapse; margin: 14px 0; width: 100%; font-size: 0.95rem; }
+    th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    th { background: #1d263a; color: var(--muted); font-weight: 600; }
+    mjx-container { color: var(--text); }
+    .sub { color: var(--muted); }
+  .cap { color: var(--muted); text-align: center; font-size: .92rem; }
+  .box { border-left: 3px solid var(--link); background: rgba(77,163,255,.07); padding: 10px 16px; margin: 14px 0; border-radius: 0 10px 10px 0; }
+  img { margin-left: auto; margin-right: auto; }
+  mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+  </style>
 </head>
 <body>
+<div class="container">
 
-<p><a href="index.html">← back to the blog</a></p>
+<a class="back" href="index.html">← back to the blog</a>
 
 <h1>Homework 10</h1>
 <p class="sub">Geometric Brownian motion vs Ornstein–Uhlenbeck, the Multinomial → Poisson limit, and the inequalities of Markov and Chebyshev<br>
@@ -38,6 +91,7 @@ Giulia Cicerchia, Cybersecurity Sapienza</p>
 
 
 <!-- ===================================================== EXERCISE 1 -->
+<section>
 <h2>Exercise 1 – Geometric Brownian motion and mean-reverting (Ornstein–Uhlenbeck) processes</h2>
 
 <h3>The two models</h3>
@@ -48,9 +102,11 @@ $$dS_t=\mu S_t\,dt+\sigma S_t\,dW_t\quad\text{(GBM)},\qquad dX_t=\theta\,(m-X_t)
 
 In the GBM the noise is <em>multiplicative</em>: both drift and fluctuation are proportional to the current level. In the OU process the noise is <em>additive</em> and the drift $\theta(m-X_t)$ pulls the process back towards the level $m$ with speed $\theta>0$ (the further away, the stronger the pull).</p>
 
-<p>Parameters used: GBM with $S_0=1$, $\mu=0.10$, $\sigma=0.30$; OU with $X_0=2$, $m=1$, $\theta=1.5$, $\sigma_X=0.5$. Horizon $T=5$, step $\Delta t=0.01$, $M=20000$ independent trajectories for each process (seed 2026). The two processes use independent noise.</p>
+<p>Parameters used: GBM with $S_0=1$, $\mu=0.10$, $\sigma=0.30$; OU with $X_0=2$, $m=1$, $\theta=1.5$, $\sigma_X=0.5$. Horizon $T=5$, step $\Delta t=0.01$, $M=20000$ independent trajectories for each process (seed 2026). The two processes are driven by the same noise, so the differences between trajectories come from the dynamics.</p>
 
 <h3>How I simulated them</h3>
+
+<p>As in the previous simulation, the process is built by accumulating independent random increments. The Poisson counting process adds unit jumps at random times; here Gaussian increments are added on a fixed time grid, then exponentiated (GBM) or damped towards $m$ (OU).</p>
 
 <p>I did not use Euler's scheme as a default. Both SDEs have an explicit solution, so I simulated the <em>exact</em> law of the increments (the formulas are proved in the theory part below):</p>
 
@@ -70,7 +126,7 @@ X0, m, th, so = 2.0, 1.0, 1.5, 0.5
 a = np.exp(-th*dt)
 b = so*np.sqrt((1 - np.exp(-2*th*dt))/(2*th))
 X = np.empty((M, N+1)); X[:,0] = X0
-Z = rng.normal(size=(M, N))
+Z = dW/np.sqrt(dt)        # same noise as the GBM
 for i in range(N):
     X[:,i+1] = m + (X[:,i] - m)*a + b*Z[:,i]
 </code></pre>
@@ -86,10 +142,10 @@ for i in range(N):
 <table>
 <tr><th rowspan="2">$t$</th><th colspan="2">GBM mean</th><th colspan="2">GBM variance</th><th colspan="2">OU mean</th><th colspan="2">OU variance</th></tr>
 <tr><th>theory</th><th>sim</th><th>theory</th><th>sim</th><th>theory</th><th>sim</th><th>theory</th><th>sim</th></tr>
-<tr><td>0.5</td><td>1.0513</td><td>1.0527</td><td>0.0509</td><td>0.0513</td><td>1.4724</td><td>1.4719</td><td>0.0647</td><td>0.0648</td></tr>
-<tr><td>1</td><td>1.1052</td><td>1.1099</td><td>0.1150</td><td>0.1153</td><td>1.2231</td><td>1.2246</td><td>0.0792</td><td>0.0796</td></tr>
-<tr><td>2</td><td>1.2214</td><td>1.2280</td><td>0.2942</td><td>0.2950</td><td>1.0498</td><td>1.0529</td><td>0.0831</td><td>0.0825</td></tr>
-<tr><td>5</td><td>1.6487</td><td>1.6440</td><td>1.5448</td><td>1.5132</td><td>1.0006</td><td>1.0003</td><td>0.0833</td><td>0.0826</td></tr>
+<tr><td>0.5</td><td>1.0513</td><td>1.0527</td><td>0.0509</td><td>0.0513</td><td>1.4724</td><td>1.4741</td><td>0.0647</td><td>0.0654</td></tr>
+<tr><td>1</td><td>1.1052</td><td>1.1099</td><td>0.1150</td><td>0.1153</td><td>1.2231</td><td>1.2277</td><td>0.0792</td><td>0.0795</td></tr>
+<tr><td>2</td><td>1.2214</td><td>1.2280</td><td>0.2942</td><td>0.2950</td><td>1.0498</td><td>1.0520</td><td>0.0831</td><td>0.0823</td></tr>
+<tr><td>5</td><td>1.6487</td><td>1.6440</td><td>1.5448</td><td>1.5132</td><td>1.0006</td><td>0.9973</td><td>0.0833</td><td>0.0838</td></tr>
 </table>
 
 <img src="fig11_dist.png" alt="Distributions at time T">
@@ -97,11 +153,11 @@ for i in range(N):
 
 <p>Other checks at $T=5$:</p>
 <ul>
-<li>Kolmogorov–Smirnov test of $\ln S_T$ against $N\big(\ln S_0+(\mu-\sigma^2/2)T,\ \sigma^2T\big)$: $p=0.87$. For $X_T$ against its Gaussian law: $p=0.74$. Neither is rejected.</li>
+<li>Kolmogorov–Smirnov test of $\ln S_T$ against $N\big(\ln S_0+(\mu-\sigma^2/2)T,\ \sigma^2T\big)$: $p=0.87$. For $X_T$ against its Gaussian law: $p=0.02$. The first is not rejected. The second is below the 5% level; since the OU transition used is exact, this is a sample fluctuation, which happens by chance about once every 20 runs.</li>
 <li>$\mathrm{Var}(\ln S_T)$: simulation $0.447$, theory $\sigma^2T=0.450$.</li>
-<li>$P(S_T<S_0)$: simulation $0.3409$, theory $\Phi\!\big(-(\mu-\sigma^2/2)\sqrt T/\sigma\big)=0.3409$. Although the mean grows ($E[S_T]=1.65$), about 34% of the paths end below the starting point.</li>
-<li>Autocorrelation of OU at lag $0.5$ (around $t=3$): simulation $0.473$, theory $e^{-\theta\cdot0.5}=0.472$.</li>
-<li>Smallest value reached by any GBM path: $0.105>0$, while $1.15\%$ of the OU paths go below $0$ at least once.</li>
+<li>$P(S_T&lt;S_0)$: simulation $0.3409$, theory $\Phi\!\big(-(\mu-\sigma^2/2)\sqrt T/\sigma\big)=0.3409$. Although the mean grows ($E[S_T]=1.65$), about 34% of the paths end below the starting point.</li>
+<li>Autocorrelation of OU at lag $0.5$ (around $t=3$): simulation $0.471$, theory $e^{-\theta\cdot0.5}=0.472$.</li>
+<li>Smallest value reached by any GBM path: $0.105>0$, while $1.00\%$ of the OU paths go below $0$ at least once.</li>
 </ul>
 
 <h3>Comparison of the trajectories</h3>
@@ -112,7 +168,7 @@ for i in range(N):
 <tr><td>Variance</td><td>$S_0^2e^{2\mu t}(e^{\sigma^2t}-1)$, <b>grows without bound</b></td><td>$\dfrac{\sigma_X^2}{2\theta}(1-e^{-2\theta t})$, <b>saturates</b> at $\sigma_X^2/2\theta=0.0833$</td></tr>
 <tr><td>Law at time $t$</td><td>log-normal (skewed, right tail)</td><td>Gaussian (symmetric)</td></tr>
 <tr><td>Sign</td><td>always $>0$ if $S_0>0$</td><td>can be negative</td></tr>
-<tr><td>Long run</td><td>no stationary law; individual paths drift apart (and a.s. go to $0$ when $\mu<\sigma^2/2$, to $\infty$ when $\mu>\sigma^2/2$)</td><td>stationary law $N(m,\sigma_X^2/2\theta)$; ergodic</td></tr>
+<tr><td>Long run</td><td>no stationary law; individual paths drift apart (and a.s. go to $0$ when $\mu&lt;\sigma^2/2$, to $\infty$ when $\mu>\sigma^2/2$)</td><td>stationary law $N(m,\sigma_X^2/2\theta)$; ergodic</td></tr>
 <tr><td>Memory</td><td>increments of $\ln S$ are independent: past levels do not matter</td><td>$\mathrm{Corr}(X_s,X_t)\to e^{-\theta|t-s|}$ in stationarity; half-life $\ln2/\theta=0.46$</td></tr>
 <tr><td>Typical use</td><td>asset prices</td><td>spreads, interest rates, volatility</td></tr>
 </table>
@@ -121,7 +177,7 @@ for i in range(N):
 
 <h3>A remark on discretisation</h3>
 
-<p>If one simulates the OU with Euler–Maruyama with a coarse step $\Delta=0.5$ (10 steps on $[0,5]$), the variance at $T$ is $0.134$ instead of the exact $0.083$ (right panel of the figure above). This is not noise: the Euler recursion is the AR(1) $X_{n+1}=m+(1-\theta\Delta)(X_n-m)+\sigma_X\sqrt\Delta Z$, whose stationary variance is
+<p>If one simulates the OU with Euler–Maruyama with a coarse step $\Delta=0.5$ (10 steps on $[0,5]$), the variance at $T$ is $0.132$ instead of the exact $0.083$ (right panel of the figure above). This is not noise: the Euler recursion is the AR(1) $X_{n+1}=m+(1-\theta\Delta)(X_n-m)+\sigma_X\sqrt\Delta Z$, whose stationary variance is
 $$\frac{\sigma_X^2\Delta}{1-(1-\theta\Delta)^2}=\frac{0.125}{0.9375}=0.1333,$$
 which matches the simulation and is different from $\sigma_X^2/2\theta$ unless $\Delta\to0$. The exact scheme has no such bias, whatever $\Delta$ is. (For $\theta\Delta\ge2$ the Euler scheme is even unstable.)</p>
 
@@ -147,6 +203,9 @@ As $t\to\infty$ the law converges to $N(m,\sigma_X^2/2\theta)$ whatever $X_0$ is
 
 
 <!-- ===================================================== EXERCISE 2 -->
+
+</section>
+<section>
 <h2>Exercise 2 – The Poisson distribution as the limit of the Multinomial</h2>
 
 <h3>Statement</h3>
@@ -182,7 +241,7 @@ because $e^{-\Lambda}=\prod_ie^{-\lambda_i}$. $\square$</p>
 <ul>
 <li><b>Convergence in total variation.</b> The state space $\mathbb N^k$ is countable and the limit is a genuine probability distribution (it sums to 1), so by Scheffé's lemma pointwise convergence of the pmf implies $\sum_x|P_n(x)-P(x)|\to0$, i.e. convergence in total variation, not only in distribution.</li>
 <li><b>Why independence appears.</b> For the multinomial the counts are negatively dependent, $\mathrm{Cov}(X_i,X_j)=-np_ip_j=-\lambda_i\lambda_j/n$ (the total is fixed, so if one cell has more the others have less). This covariance is $O(1/n)\to0$. Also $\mathrm{Var}(X_i)=\lambda_i(1-\lambda_i/n)\to\lambda_i=E[X_i]$, which is the Poisson signature "mean = variance".</li>
-<li><b>Link with the previous homework.</b> Splitting $[0,t]$ into $n$ small slots, each containing an arrival with probability $\lambda t/n$, the number of arrivals in disjoint sets of slots is multinomial, and the theorem gives the Poisson counts, independent over disjoint intervals, which are the defining properties of the Poisson process.</li>
+<li><b>Link with the previous homework.</b> Place $n$ points independently and uniformly on $[0,n/\lambda]$. The numbers of points falling in fixed disjoint intervals of lengths $\ell_1,\dots,\ell_k$ are multinomial (together with the remaining points), with cell probabilities $\lambda\ell_i/n$. By the theorem they converge to independent $\mathrm{Poisson}(\lambda\ell_i)$ variables, as in a Poisson process of rate $\lambda$.</li>
 <li><b>Converse (Poissonization).</b> If $N\sim\mathrm{Poisson}(\Lambda)$ and given $N$ the $N$ items are put independently in the cells with probabilities $\lambda_i/\Lambda$, then the cell counts are exactly independent $\mathrm{Poisson}(\lambda_i)$. So the Poisson vector is the multinomial with a random Poisson total.</li>
 </ul>
 
@@ -222,12 +281,15 @@ def tv_joint(n, lams, K=25):
 
 
 <!-- ===================================================== EXERCISE 3 -->
+
+</section>
+<section>
 <h2>Exercise 3 – Markov's and Chebyshev's inequalities</h2>
 
 <h3>Markov's inequality</h3>
 
 <div class="box">
-<p><b>Theorem (Markov).</b> Let $X\ge0$ be a random variable with $E[X]<\infty$. Then for every $a>0$
+<p><b>Theorem (Markov).</b> Let $X\ge0$ be a random variable with $E[X]&lt;\infty$. Then for every $a>0$
 $$P(X\ge a)\le\frac{E[X]}{a}.$$</p>
 </div>
 
@@ -236,7 +298,7 @@ $$a\,P(X\ge a)=E\big[a\,\mathbf 1_{\{X\ge a\}}\big]\le E[X].\qquad\square$$</p>
 
 <p><b>The same proof written for the discrete case.</b> If $X$ takes values $x$ with probability $p(x)$, $x\ge0$:
 $$E[X]=\sum_{x}x\,p(x)\ \ge\sum_{x\ge a}x\,p(x)\ \ge\ a\sum_{x\ge a}p(x)=a\,P(X\ge a).$$
-The first inequality drops the terms with $x<a$ (all non-negative), the second uses $x\ge a$ on the remaining terms.</p>
+The first inequality drops the terms with $x&lt;a$ (all non-negative), the second uses $x\ge a$ on the remaining terms.</p>
 
 <p><b>Continuous case.</b> If $X\ge0$ has density $f$:
 $$E[X]=\int_0^\infty x f(x)\,dx\ \ge\int_a^\infty x f(x)\,dx\ \ge\ a\int_a^\infty f(x)\,dx=a\,P(X\ge a).$$
@@ -246,7 +308,7 @@ Same two steps: discard the part $[0,a)$ of the integral, then replace $x$ by th
 
 <p><b>Extension (monotone functions).</b> If $\varphi:[0,\infty)\to[0,\infty)$ is non-decreasing and $\varphi(a)>0$, then $\{X\ge a\}\subseteq\{\varphi(X)\ge\varphi(a)\}$ and Markov applied to $\varphi(X)$ gives
 $$P(X\ge a)\le\frac{E[\varphi(X)]}{\varphi(a)}.$$
-Choices: $\varphi(x)=x^r$ gives $P(|X|\ge a)\le E|X|^r/a^r$; $\varphi(x)=e^{sx}$ ($s>0$) gives the Chernoff bound $P(X\ge a)\le e^{-sa}E[e^{sX}]$, which is optimised over $s$ and decays exponentially, much better than $1/a$ when the moment generating function exists.</p>
+Choices: $\varphi(x)=x^r$ gives $P(|X|\ge a)\le E|X|^r/a^r$; $\varphi(x)=e^{sx}$ ($s>0$; here $X$ may take any sign, because Markov is applied to the positive variable $e^{sX}$) gives the Chernoff bound $P(X\ge a)\le e^{-sa}E[e^{sX}]$, which is optimised over $s$ and decays exponentially, much better than $1/a$ when the moment generating function exists.</p>
 
 <h3>Chebyshev's inequality</h3>
 
@@ -297,7 +359,10 @@ The right side is minimised at $u=\sigma^2/t$, where it equals $\frac{\sigma^2(t
 $$P\big(|\bar X_n-\mu|\ge\varepsilon\big)\le\frac{\sigma^2}{n\varepsilon^2}\xrightarrow[n\to\infty]{}0 .$$
 For example, for $\mathrm{Uniform}(0,1)$ samples ($\sigma^2=1/12$) and $\varepsilon=0.1$, the bound is below $\delta=0.05$ as soon as $n\ge\frac{1}{12\cdot0.01\cdot0.05}\approx167$, and below $\delta=0.01$ for $n\ge834$. These are guaranteed sample sizes, not the smallest possible ones (the true required $n$ is much smaller).</p>
 
-<p style="margin-top:3rem"><a href="index.html">← back to the blog</a></p>
 
+
+
+</section>
+</div>
 </body>
 </html>
