@@ -60,19 +60,29 @@ canvas{width:100%;height:auto;display:block}
   <p>Final recurrences, starting from M<sub>0</sub> = 0 and SS<sub>0</sub> = 0:</p>
   <div class="eq">M<sub>k</sub> = M<sub>k-1</sub> + (x<sub>k</sub> - M<sub>k-1</sub>)/k<br>SS<sub>k</sub> = SS<sub>k-1</sub> + (x<sub>k</sub> - M<sub>k-1</sub>)(x<sub>k</sub> - M<sub>k</sub>)</div>
   <p>The variance follows from SS<sub>k</sub>: the sample variance is s&sup2;<sub>k</sub> = SS<sub>k</sub>/(k-1) for k &ge; 2 (the version with k at the denominator is SS<sub>k</sub>/k). The product (x<sub>k</sub> - M<sub>k-1</sub>)(x<sub>k</sub> - M<sub>k</sub>) is never negative, so SS can only increase, and no subtraction of two large numbers is needed, which is the problem of the formula &Sigma;x&sup2; - kM&sup2;.</p>
+  <h3>Recurrence for the variance</h3>
+  <p>Since x<sub>k</sub> - M<sub>k</sub> = (k-1)(x<sub>k</sub> - M<sub>k-1</sub>)/k, the recurrence for SS can also be written as</p>
+  <div class="eq">SS<sub>k</sub> = SS<sub>k-1</sub> + (k-1)(x<sub>k</sub> - M<sub>k-1</sub>)&sup2;/k</div>
+  <p>Dividing by k-1 and using SS<sub>k-1</sub> = (k-2) s&sup2;<sub>k-1</sub>, for k &ge; 2:</p>
+  <div class="eq">s&sup2;<sub>k</sub> = (k-2)/(k-1) &middot; s&sup2;<sub>k-1</sub> + (x<sub>k</sub> - M<sub>k-1</sub>)&sup2;/k</div>
+  <p>With k at the denominator, v<sub>k</sub> = SS<sub>k</sub>/k, the same steps give</p>
+  <div class="eq">v<sub>k</sub> = v<sub>k-1</sub> + [(x<sub>k</sub> - M<sub>k-1</sub>)(x<sub>k</sub> - M<sub>k</sub>) - v<sub>k-1</sub>]/k</div>
   <h3>Code</h3>
 <pre>mean, SS = 0.0, 0.0
 for k, x in enumerate(data, start=1):
     delta = x - mean          # x_k - M_{k-1}
     mean += delta / k         # M_k
     SS   += delta * (x - mean)  # (x_k - M_{k-1})(x_k - M_k)
-variance = SS / (k - 1)</pre>
-  <p class="small sub">The three lines in the loop are the whole algorithm. The JavaScript version used in the simulation below is the same.</p>
+variance = SS / (k - 1) if len(data) > 1 else 0.0</pre>
+  <p class="small sub">The three lines in the loop are the whole algorithm. The sample variance needs at least two data points (with fewer, the code returns 0 by convention). The JavaScript version used in the simulation below is the same.</p>
 </section>
 
 <section>
   <h2>Exercise 2. Sampling mean and variance</h2>
   <p>Each penetration attempt gets a score in {0, 1, ..., 10} drawn from a fixed distribution with mean &mu; and variance &sigma;&sup2;. There are m hackers and each one attacks n systems, so each hacker has a trajectory of n scores. For every hacker I compute the sample mean and the sample variance (with n-1) using Welford's recurrences, then I average over the m hackers and compare with &mu; and &sigma;&sup2;. I also compute SS/n to see the difference with n-1.</p>
+  <p>For Binomial(10, q): &mu; = 10q and &sigma;&sup2; = 10q(1-q). For the uniform on 0..10: &mu; = 5 and &sigma;&sup2; = 10. The theoretical variance of s&sup2; (orange curve of the second plot is its square root) is</p>
+  <div class="eq">Var(s&sup2;) = (1/n) [&mu;<sub>4</sub> - &sigma;<sup>4</sup> (n-3)/(n-1)]</div>
+  <p>where &mu;<sub>4</sub> = E[(X - &mu;)<sup>4</sup>] is the fourth central moment.</p>
   <div class="controls">
     <label>Distribution<select id="dist"><option value="bin">Binomial(10, q)</option><option value="uni">Uniform on 0..10</option></select></label>
     <label>q (binomial)<input id="q" type="number" step="0.05" min="0.05" max="0.95" value="0.3"></label>
