@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Homework 10 – GBM vs Ornstein–Uhlenbeck, Multinomial → Poisson, Markov and Chebyshev</title>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+  options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+};
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+  body { max-width: 880px; margin: 2.2rem auto; padding: 0 1.1rem; font-family: Georgia, "Times New Roman", serif; line-height: 1.6; color: #222; }
+  h1 { margin-bottom: .2rem; }
+  h2 { margin-top: 2.6rem; border-bottom: 1px solid #ddd; padding-bottom: .25rem; }
+  h3 { margin-top: 1.8rem; }
+  a { color: #1f5fa8; }
+  img { max-width: 100%; height: auto; display: block; margin: 1rem auto .3rem; }
+  .cap { text-align: center; font-size: .92rem; color: #555; margin-bottom: 1.2rem; }
+  pre { background: #f5f5f5; padding: .8rem 1rem; overflow-x: auto; border-radius: 4px; font-size: .88rem; line-height: 1.4; }
+  code { font-family: Consolas, Menlo, monospace; }
+  table { border-collapse: collapse; margin: 1rem auto; font-size: .95rem; }
+  th, td { border: 1px solid #ccc; padding: .35rem .7rem; text-align: center; }
+  th { background: #f0f0f0; }
+  .sub { color: #555; margin-top: 0; }
+  .box { background: #f7fafd; border-left: 4px solid #1f5fa8; padding: .5rem 1rem; margin: 1rem 0; }
+</style>
+</head>
+<body>
+
+<p><a href="index.html">← back to the blog</a></p>
+
+<h1>Homework 10</h1>
+<p class="sub">Geometric Brownian motion vs Ornstein–Uhlenbeck, the Multinomial → Poisson limit, and the inequalities of Markov and Chebyshev<br>
+Giulia Cicerchia, Cybersecurity Sapienza</p>
+
+
+<!-- ===================================================== EXERCISE 1 -->
+<h2>Exercise 1 – Geometric Brownian motion and mean-reverting (Ornstein–Uhlenbeck) processes</h2>
+
+<h3>The two models</h3>
+
+<p>Let $W_t$ be a standard Brownian motion. The two processes are the solutions of
+
+$$dS_t=\mu S_t\,dt+\sigma S_t\,dW_t\quad\text{(GBM)},\qquad dX_t=\theta\,(m-X_t)\,dt+\sigma_X\,dW_t\quad\text{(OU)}.$$
+
+In the GBM the noise is <em>multiplicative</em>: both drift and fluctuation are proportional to the current level. In the OU process the noise is <em>additive</em> and the drift $\theta(m-X_t)$ pulls the process back towards the level $m$ with speed $\theta>0$ (the further away, the stronger the pull).</p>
+
+<p>Parameters used: GBM with $S_0=1$, $\mu=0.10$, $\sigma=0.30$; OU with $X_0=2$, $m=1$, $\theta=1.5$, $\sigma_X=0.5$. Horizon $T=5$, step $\Delta t=0.01$, $M=20000$ independent trajectories for each process (seed 2026). The two processes use independent noise.</p>
+
+<h3>How I simulated them</h3>
+
+<p>I did not use Euler's scheme as a default. Both SDEs have an explicit solution, so I simulated the <em>exact</em> law of the increments (the formulas are proved in the theory part below):</p>
+
+<pre><code>import numpy as np
+rng = np.random.default_rng(2026)
+T, N, M = 5.0, 500, 20000
+dt = T/N; t = np.linspace(0, T, N+1)
+
+# GBM:  S_t = S0 * exp((mu - sigma^2/2) t + sigma W_t)
+S0, mu, sg = 1.0, 0.10, 0.30
+dW = rng.normal(0, np.sqrt(dt), (M, N))
+W  = np.concatenate([np.zeros((M,1)), np.cumsum(dW, axis=1)], axis=1)
+S  = S0*np.exp((mu - 0.5*sg**2)*t + sg*W)
+
+# OU: exact one-step transition
+X0, m, th, so = 2.0, 1.0, 1.5, 0.5
+a = np.exp(-th*dt)
+b = so*np.sqrt((1 - np.exp(-2*th*dt))/(2*th))
+X = np.empty((M, N+1)); X[:,0] = X0
+Z = rng.normal(size=(M, N))
+for i in range(N):
+    X[:,i+1] = m + (X[:,i] - m)*a + b*Z[:,i]
+</code></pre>
+
+<img src="fig11_paths.png" alt="Sample paths of GBM and OU">
+<p class="cap">Eight trajectories of each process, with the theoretical mean (dashed).</p>
+
+<h3>Results</h3>
+
+<img src="fig11_moments.png" alt="Mean, quantile band and standard deviation of GBM and OU">
+<p class="cap">Left: theoretical mean and empirical 5–95% band. Right: standard deviation over time, theory (solid) vs simulation (dotted).</p>
+
+<table>
+<tr><th rowspan="2">$t$</th><th colspan="2">GBM mean</th><th colspan="2">GBM variance</th><th colspan="2">OU mean</th><th colspan="2">OU variance</th></tr>
+<tr><th>theory</th><th>sim</th><th>theory</th><th>sim</th><th>theory</th><th>sim</th><th>theory</th><th>sim</th></tr>
+<tr><td>0.5</td><td>1.0513</td><td>1.0527</td><td>0.0509</td><td>0.0513</td><td>1.4724</td><td>1.4719</td><td>0.0647</td><td>0.0648</td></tr>
+<tr><td>1</td><td>1.1052</td><td>1.1099</td><td>0.1150</td><td>0.1153</td><td>1.2231</td><td>1.2246</td><td>0.0792</td><td>0.0796</td></tr>
+<tr><td>2</td><td>1.2214</td><td>1.2280</td><td>0.2942</td><td>0.2950</td><td>1.0498</td><td>1.0529</td><td>0.0831</td><td>0.0825</td></tr>
+<tr><td>5</td><td>1.6487</td><td>1.6440</td><td>1.5448</td><td>1.5132</td><td>1.0006</td><td>1.0003</td><td>0.0833</td><td>0.0826</td></tr>
+</table>
+
+<img src="fig11_dist.png" alt="Distributions at time T">
+<p class="cap">Distribution at $T=5$. Left: $S_T$ against the log-normal density. Centre: $X_T$ against the Gaussian $N(m,\sigma_X^2/2\theta)$. Right: Euler vs exact discretisation of the OU process.</p>
+
+<p>Other checks at $T=5$:</p>
+<ul>
+<li>Kolmogorov–Smirnov test of $\ln S_T$ against $N\big(\ln S_0+(\mu-\sigma^2/2)T,\ \sigma^2T\big)$: $p=0.87$. For $X_T$ against its Gaussian law: $p=0.74$. Neither is rejected.</li>
+<li>$\mathrm{Var}(\ln S_T)$: simulation $0.447$, theory $\sigma^2T=0.450$.</li>
+<li>$P(S_T<S_0)$: simulation $0.3409$, theory $\Phi\!\big(-(\mu-\sigma^2/2)\sqrt T/\sigma\big)=0.3409$. Although the mean grows ($E[S_T]=1.65$), about 34% of the paths end below the starting point.</li>
+<li>Autocorrelation of OU at lag $0.5$ (around $t=3$): simulation $0.473$, theory $e^{-\theta\cdot0.5}=0.472$.</li>
+<li>Smallest value reached by any GBM path: $0.105>0$, while $1.15\%$ of the OU paths go below $0$ at least once.</li>
+</ul>
+
+<h3>Comparison of the trajectories</h3>
+
+<table>
+<tr><th></th><th>GBM</th><th>Ornstein–Uhlenbeck</th></tr>
+<tr><td>Mean $E[\cdot_t]$</td><td>$S_0e^{\mu t}$, exponential growth</td><td>$m+(X_0-m)e^{-\theta t}$, converges to $m$</td></tr>
+<tr><td>Variance</td><td>$S_0^2e^{2\mu t}(e^{\sigma^2t}-1)$, <b>grows without bound</b></td><td>$\dfrac{\sigma_X^2}{2\theta}(1-e^{-2\theta t})$, <b>saturates</b> at $\sigma_X^2/2\theta=0.0833$</td></tr>
+<tr><td>Law at time $t$</td><td>log-normal (skewed, right tail)</td><td>Gaussian (symmetric)</td></tr>
+<tr><td>Sign</td><td>always $>0$ if $S_0>0$</td><td>can be negative</td></tr>
+<tr><td>Long run</td><td>no stationary law; individual paths drift apart (and a.s. go to $0$ when $\mu<\sigma^2/2$, to $\infty$ when $\mu>\sigma^2/2$)</td><td>stationary law $N(m,\sigma_X^2/2\theta)$; ergodic</td></tr>
+<tr><td>Memory</td><td>increments of $\ln S$ are independent: past levels do not matter</td><td>$\mathrm{Corr}(X_s,X_t)\to e^{-\theta|t-s|}$ in stationarity; half-life $\ln2/\theta=0.46$</td></tr>
+<tr><td>Typical use</td><td>asset prices</td><td>spreads, interest rates, volatility</td></tr>
+</table>
+
+<p>In the plot the difference is immediate: the GBM paths fan out and the cloud widens like a trumpet around the growing mean, whereas the OU paths are first pulled down from $X_0=2$ towards $m=1$ and then keep oscillating inside a band of constant width. One observation that is easy to miss: for the GBM the <em>mean</em> $e^{\mu t}$ is not what a typical path does. The median is $S_0e^{(\mu-\sigma^2/2)t}$, which grows more slowly (here at rate $0.055$ instead of $0.10$), and this is why a third of the paths end below the start although the average goes up.</p>
+
+<h3>A remark on discretisation</h3>
+
+<p>If one simulates the OU with Euler–Maruyama with a coarse step $\Delta=0.5$ (10 steps on $[0,5]$), the variance at $T$ is $0.134$ instead of the exact $0.083$ (right panel of the figure above). This is not noise: the Euler recursion is the AR(1) $X_{n+1}=m+(1-\theta\Delta)(X_n-m)+\sigma_X\sqrt\Delta Z$, whose stationary variance is
+$$\frac{\sigma_X^2\Delta}{1-(1-\theta\Delta)^2}=\frac{0.125}{0.9375}=0.1333,$$
+which matches the simulation and is different from $\sigma_X^2/2\theta$ unless $\Delta\to0$. The exact scheme has no such bias, whatever $\Delta$ is. (For $\theta\Delta\ge2$ the Euler scheme is even unstable.)</p>
+
+<h3>Theory: proofs</h3>
+
+<p><b>GBM.</b> Apply Itô's formula to $f(S)=\ln S$: since $f'(S)=1/S$ and $f''(S)=-1/S^2$,
+$$d\ln S_t=\frac{dS_t}{S_t}-\frac12\frac{(dS_t)^2}{S_t^2}=\mu\,dt+\sigma\,dW_t-\frac12\sigma^2\,dt,$$
+using $(dW_t)^2=dt$. Integrating,
+$$\ln S_t=\ln S_0+\Big(\mu-\frac{\sigma^2}{2}\Big)t+\sigma W_t\quad\Longrightarrow\quad S_t=S_0\exp\!\Big[\Big(\mu-\frac{\sigma^2}{2}\Big)t+\sigma W_t\Big].$$
+Since $W_t\sim N(0,t)$, $\ln S_t$ is Gaussian and $S_t$ is log-normal. Using the moment generating function $E[e^{sZ}]=e^{s^2v/2}$ for $Z\sim N(0,v)$:
+$$E[S_t]=S_0e^{(\mu-\sigma^2/2)t}\,E[e^{\sigma W_t}]=S_0e^{\mu t},\qquad E[S_t^2]=S_0^2e^{2(\mu-\sigma^2/2)t}\,e^{2\sigma^2t}=S_0^2e^{(2\mu+\sigma^2)t},$$
+hence $\mathrm{Var}(S_t)=S_0^2e^{2\mu t}\big(e^{\sigma^2t}-1\big)$. $\square$</p>
+
+<p><b>OU.</b> Multiply by the integrating factor $e^{\theta t}$ and use Itô's product rule (the factor is deterministic, so there is no correction term):
+$$d\big(e^{\theta t}X_t\big)=e^{\theta t}\big(\theta X_t\,dt+dX_t\big)=\theta m\,e^{\theta t}\,dt+\sigma_X e^{\theta t}\,dW_t .$$
+Integrating from $0$ to $t$ and dividing by $e^{\theta t}$,
+$$X_t=m+(X_0-m)e^{-\theta t}+\sigma_X\int_0^te^{-\theta(t-s)}\,dW_s .$$
+The stochastic integral of a deterministic function is Gaussian with mean $0$, and by Itô's isometry its variance is
+$$\sigma_X^2\int_0^te^{-2\theta(t-s)}\,ds=\frac{\sigma_X^2}{2\theta}\big(1-e^{-2\theta t}\big).$$
+Hence $X_t\sim N\Big(m+(X_0-m)e^{-\theta t},\ \frac{\sigma_X^2}{2\theta}(1-e^{-2\theta t})\Big)$. Starting the same computation at time $t$ instead of $0$ gives the exact transition used in the code:
+$$X_{t+\Delta}\,\big|\,X_t\ \sim\ N\Big(m+(X_t-m)e^{-\theta\Delta},\ \frac{\sigma_X^2}{2\theta}\big(1-e^{-2\theta\Delta}\big)\Big).$$
+As $t\to\infty$ the law converges to $N(m,\sigma_X^2/2\theta)$ whatever $X_0$ is, and for $s\le t$ the covariance in stationarity is $\frac{\sigma_X^2}{2\theta}e^{-\theta(t-s)}$, again by the isometry. $\square$</p>
+
+
+<!-- ===================================================== EXERCISE 2 -->
+<h2>Exercise 2 – The Poisson distribution as the limit of the Multinomial</h2>
+
+<h3>Statement</h3>
+
+<div class="box">
+<p><b>Theorem.</b> Fix $\lambda_1,\dots,\lambda_k>0$ and put $\Lambda=\lambda_1+\dots+\lambda_k$. For $n>\Lambda$ let
+$$(X_1^{(n)},\dots,X_k^{(n)},X_0^{(n)})\sim\mathrm{Multinomial}\Big(n;\ \tfrac{\lambda_1}{n},\dots,\tfrac{\lambda_k}{n},\ 1-\tfrac{\Lambda}{n}\Big).$$
+Then, for every $(x_1,\dots,x_k)\in\mathbb{N}^k$,
+$$P\big(X_1^{(n)}=x_1,\dots,X_k^{(n)}=x_k\big)\ \xrightarrow[n\to\infty]{}\ \prod_{i=1}^k e^{-\lambda_i}\frac{\lambda_i^{x_i}}{x_i!}.$$
+So the limit is the product of $k$ Poisson laws: the counts become <em>independent</em> $\mathrm{Poisson}(\lambda_i)$.</p>
+</div>
+
+<p>The "$\lambda$ fixed" condition means that the expected number of events in each cell, $np_i=\lambda_i$, is held constant while the number of trials grows and each single probability $p_i=\lambda_i/n$ shrinks (the law of rare events). For $k=1$ this is the classical $\mathrm{Bin}(n,\lambda/n)\to\mathrm{Poisson}(\lambda)$.</p>
+
+<h3>Proof</h3>
+
+<p>Let $m=x_1+\dots+x_k$ and take $n\ge m$ (the probability is $0$ otherwise, but we only care about large $n$). The multinomial formula with the last cell having $n-m$ items gives
+$$P_n(x_1,\dots,x_k)=\frac{n!}{x_1!\cdots x_k!\,(n-m)!}\prod_{i=1}^k\Big(\frac{\lambda_i}{n}\Big)^{x_i}\Big(1-\frac{\Lambda}{n}\Big)^{n-m}.$$
+Collect the powers of $n$ ($\prod_i n^{-x_i}=n^{-m}$) and regroup:
+$$P_n=\underbrace{\frac{n!}{(n-m)!\,n^m}}_{A_n}\ \cdot\ \prod_{i=1}^k\frac{\lambda_i^{x_i}}{x_i!}\ \cdot\ \underbrace{\Big(1-\frac{\Lambda}{n}\Big)^{n}}_{B_n}\ \cdot\ \underbrace{\Big(1-\frac{\Lambda}{n}\Big)^{-m}}_{C_n}.$$
+Now $m$ is fixed while $n\to\infty$, so:</p>
+<ul>
+<li>$A_n=\dfrac{n(n-1)\cdots(n-m+1)}{n^m}=\displaystyle\prod_{j=0}^{m-1}\Big(1-\frac jn\Big)\to1$ (finite product of terms tending to 1);</li>
+<li>$B_n\to e^{-\Lambda}$ (the classical limit $(1+a/n)^n\to e^a$);</li>
+<li>$C_n\to1$ (fixed exponent $-m$, base tending to 1).</li>
+</ul>
+<p>Therefore
+$$P_n\ \to\ e^{-\Lambda}\prod_{i=1}^k\frac{\lambda_i^{x_i}}{x_i!}=\prod_{i=1}^ke^{-\lambda_i}\frac{\lambda_i^{x_i}}{x_i!},$$
+because $e^{-\Lambda}=\prod_ie^{-\lambda_i}$. $\square$</p>
+
+<h3>Remarks</h3>
+
+<ul>
+<li><b>Convergence in total variation.</b> The state space $\mathbb N^k$ is countable and the limit is a genuine probability distribution (it sums to 1), so by Scheffé's lemma pointwise convergence of the pmf implies $\sum_x|P_n(x)-P(x)|\to0$, i.e. convergence in total variation, not only in distribution.</li>
+<li><b>Why independence appears.</b> For the multinomial the counts are negatively dependent, $\mathrm{Cov}(X_i,X_j)=-np_ip_j=-\lambda_i\lambda_j/n$ (the total is fixed, so if one cell has more the others have less). This covariance is $O(1/n)\to0$. Also $\mathrm{Var}(X_i)=\lambda_i(1-\lambda_i/n)\to\lambda_i=E[X_i]$, which is the Poisson signature "mean = variance".</li>
+<li><b>Link with the previous homework.</b> Splitting $[0,t]$ into $n$ small slots, each containing an arrival with probability $\lambda t/n$, the number of arrivals in disjoint sets of slots is multinomial, and the theorem gives the Poisson counts, independent over disjoint intervals, which are the defining properties of the Poisson process.</li>
+<li><b>Converse (Poissonization).</b> If $N\sim\mathrm{Poisson}(\Lambda)$ and given $N$ the $N$ items are put independently in the cells with probabilities $\lambda_i/\Lambda$, then the cell counts are exactly independent $\mathrm{Poisson}(\lambda_i)$. So the Poisson vector is the multinomial with a random Poisson total.</li>
+</ul>
+
+<h3>Numerical check</h3>
+
+<p>I computed the total variation distance $\tfrac12\sum_x|P_n(x)-P(x)|$ exactly (no simulation) from the pmf's, for one cell with $\lambda=3$ (binomial vs Poisson) and for the joint law of two cells with $\lambda=(2,3)$ (the third cell absorbs the rest):</p>
+
+<img src="fig11_poisson_limit.png" alt="Convergence of Binomial/Multinomial to Poisson">
+<p class="cap">Left: pmf of $\mathrm{Bin}(n,3/n)$ for $n=5,10,50$ against $\mathrm{Poisson}(3)$. Right: total variation distance as a function of $n$ (log–log).</p>
+
+<table>
+<tr><th>$n$</th><th>TV, one cell ($\lambda=3$)</th><th>TV, joint (2 cells, $\lambda=(2,3)$)</th><th>Le Cam bound $\lambda^2/n$ (one cell)</th></tr>
+<tr><td>10</td><td>0.0864</td><td>0.1718</td><td>0.900</td></tr>
+<tr><td>20</td><td>0.0402</td><td>0.0714</td><td>0.450</td></tr>
+<tr><td>50</td><td>0.0154</td><td>0.0260</td><td>0.180</td></tr>
+<tr><td>200</td><td>0.00378</td><td>0.00621</td><td>0.045</td></tr>
+<tr><td>1000</td><td>0.00075</td><td>0.00123</td><td>0.009</td></tr>
+<tr><td>10000</td><td>0.00008</td><td>0.00012</td><td>0.0009</td></tr>
+</table>
+
+<p>The distance goes to $0$ as $1/n$ (straight line of slope $-1$ in the log–log plot), always below the bound $\lambda^2/n$ for the single cell, which is Le Cam's inequality $d_{TV}(\mathrm{Bin}(n,p),\mathrm{Poisson}(np))\le np^2$ (quoted here, not proved). The correlation between the two cells is $-0.327$ for $n=10$, $-0.025$ for $n=100$ and $-0.00025$ for $n=10^4$ (formula above).</p>
+
+<p>A direct simulation of $2\cdot10^5$ draws from the multinomial with $n=1000$ gives means $(1.989,\ 3.000)$, variances $(1.999,\ 2.987)$ and correlation $0.0015$, all compatible with independent $\mathrm{Poisson}(2)$ and $\mathrm{Poisson}(3)$. A $\chi^2$ goodness-of-fit test of the first cell against $\mathrm{Poisson}(2)$ gives $p=0.068$: it does not reject at the 5% level, but it is not far from it. This is just a sample fluctuation (the exact TV distance at $n=1000$ is only about $10^{-3}$, much smaller than what a test with this sample size could detect).</p>
+
+<pre><code>from scipy import stats
+from scipy.special import gammaln
+def tv_joint(n, lams, K=25):
+    p = lams/n
+    x1 = np.arange(K)[:,None]; x2 = np.arange(K)[None,:]; m = x1 + x2
+    ok = m <= n; r = np.where(ok, n-m, 0)
+    logpmf = (gammaln(n+1) - gammaln(x1+1) - gammaln(x2+1) - gammaln(r+1)
+              + x1*np.log(p[0]) + x2*np.log(p[1]) + r*np.log1p(-p.sum()))
+    pm = np.where(ok, np.exp(logpmf), 0.0)
+    pp = stats.poisson.pmf(x1, lams[0])*stats.poisson.pmf(x2, lams[1])
+    return 0.5*np.abs(pm - pp).sum()
+</code></pre>
+
+
+<!-- ===================================================== EXERCISE 3 -->
+<h2>Exercise 3 – Markov's and Chebyshev's inequalities</h2>
+
+<h3>Markov's inequality</h3>
+
+<div class="box">
+<p><b>Theorem (Markov).</b> Let $X\ge0$ be a random variable with $E[X]<\infty$. Then for every $a>0$
+$$P(X\ge a)\le\frac{E[X]}{a}.$$</p>
+</div>
+
+<p><b>Proof (general).</b> For every outcome, $a\,\mathbf 1_{\{X\ge a\}}\le X$: if $X\ge a$ the left side is $a\le X$, otherwise it is $0\le X$ (here $X\ge0$ is used). Both sides are random variables, and expectation is monotone and linear, so
+$$a\,P(X\ge a)=E\big[a\,\mathbf 1_{\{X\ge a\}}\big]\le E[X].\qquad\square$$</p>
+
+<p><b>The same proof written for the discrete case.</b> If $X$ takes values $x$ with probability $p(x)$, $x\ge0$:
+$$E[X]=\sum_{x}x\,p(x)\ \ge\sum_{x\ge a}x\,p(x)\ \ge\ a\sum_{x\ge a}p(x)=a\,P(X\ge a).$$
+The first inequality drops the terms with $x<a$ (all non-negative), the second uses $x\ge a$ on the remaining terms.</p>
+
+<p><b>Continuous case.</b> If $X\ge0$ has density $f$:
+$$E[X]=\int_0^\infty x f(x)\,dx\ \ge\int_a^\infty x f(x)\,dx\ \ge\ a\int_a^\infty f(x)\,dx=a\,P(X\ge a).$$
+Same two steps: discard the part $[0,a)$ of the integral, then replace $x$ by the smaller $a$ on $[a,\infty)$.</p>
+
+<p><b>When is it sharp?</b> Equality requires both inequalities to be equalities, i.e. $X=0$ or $X=a$ almost surely: $X\in\{0,a\}$ with $P(X=a)=E[X]/a$. So the bound cannot be improved in general. In particular, for a variable with a density the inequality is always <em>strict</em>, since such a variable cannot be concentrated on two points.</p>
+
+<p><b>Extension (monotone functions).</b> If $\varphi:[0,\infty)\to[0,\infty)$ is non-decreasing and $\varphi(a)>0$, then $\{X\ge a\}\subseteq\{\varphi(X)\ge\varphi(a)\}$ and Markov applied to $\varphi(X)$ gives
+$$P(X\ge a)\le\frac{E[\varphi(X)]}{\varphi(a)}.$$
+Choices: $\varphi(x)=x^r$ gives $P(|X|\ge a)\le E|X|^r/a^r$; $\varphi(x)=e^{sx}$ ($s>0$) gives the Chernoff bound $P(X\ge a)\le e^{-sa}E[e^{sX}]$, which is optimised over $s$ and decays exponentially, much better than $1/a$ when the moment generating function exists.</p>
+
+<h3>Chebyshev's inequality</h3>
+
+<div class="box">
+<p><b>Theorem (Chebyshev).</b> Let $X$ have finite mean $\mu$ and finite variance $\sigma^2$. For every $\varepsilon>0$
+$$P\big(|X-\mu|\ge\varepsilon\big)\le\frac{\sigma^2}{\varepsilon^2},\qquad\text{equivalently}\qquad P\big(|X-\mu|\ge k\sigma\big)\le\frac1{k^2}\quad(k>0).$$</p>
+</div>
+
+<p><b>Proof.</b> The variable $Y=(X-\mu)^2$ is non-negative with $E[Y]=\sigma^2$, and $\{|X-\mu|\ge\varepsilon\}=\{Y\ge\varepsilon^2\}$. Markov's inequality with $a=\varepsilon^2$ gives
+$$P\big(|X-\mu|\ge\varepsilon\big)=P\big(Y\ge\varepsilon^2\big)\le\frac{E[Y]}{\varepsilon^2}=\frac{\sigma^2}{\varepsilon^2}.$$
+Setting $\varepsilon=k\sigma$ gives the second form. $\square$</p>
+
+<p><b>Continuous case, directly.</b> If $X$ has density $f$:
+$$\sigma^2=\int_{-\infty}^{\infty}(x-\mu)^2f(x)\,dx\ \ge\int_{|x-\mu|\ge\varepsilon}(x-\mu)^2f(x)\,dx\ \ge\ \varepsilon^2\int_{|x-\mu|\ge\varepsilon}f(x)\,dx=\varepsilon^2P(|X-\mu|\ge\varepsilon).$$</p>
+
+<p><b>Sharpness.</b> Equality holds iff $X\in\{\mu-\varepsilon,\ \mu,\ \mu+\varepsilon\}$ almost surely. For instance, for $k=2$ take $X\in\{-2,0,2\}$ with probabilities $\tfrac18,\tfrac34,\tfrac18$: then $\mu=0$, $\sigma^2=1$ and $P(|X|\ge2)=\tfrac14=1/k^2$ exactly (also checked numerically). So $1/k^2$ cannot be lowered without extra assumptions on the distribution.</p>
+
+<h3>Optional: a one-sided version (Cantelli)</h3>
+
+<p>For $t>0$: $P(X-\mu\ge t)\le\dfrac{\sigma^2}{\sigma^2+t^2}$. <em>Proof.</em> For any $u\ge0$, $\{X-\mu\ge t\}\subseteq\{(X-\mu+u)^2\ge(t+u)^2\}$, so by Markov
+$$P(X-\mu\ge t)\le\frac{E[(X-\mu+u)^2]}{(t+u)^2}=\frac{\sigma^2+u^2}{(t+u)^2}.$$
+The right side is minimised at $u=\sigma^2/t$, where it equals $\frac{\sigma^2(t^2+\sigma^2)/t^2}{(t^2+\sigma^2)^2/t^2}=\frac{\sigma^2}{\sigma^2+t^2}$. $\square$ This bound is sharp for one-sided deviations and needs no symmetry of the distribution (it is not simply "Chebyshev divided by 2", which is false in general).</p>
+
+<h3>Numerical check and an application</h3>
+
+<img src="fig11_inequalities.png" alt="Markov and Chebyshev bounds against true tails">
+<p class="cap">Left: Markov bound against the true tails of two non-negative variables with mean 1. Right: Chebyshev bound against the true two-sided tails of three distributions.</p>
+
+<table>
+<tr><th>$a$</th><th>Markov bound $1/a$</th><th>true $P(X\ge a)$, $X\sim\mathrm{Exp}(1)$</th></tr>
+<tr><td>1</td><td>1.000</td><td>0.3679</td></tr>
+<tr><td>2</td><td>0.500</td><td>0.1353</td></tr>
+<tr><td>3</td><td>0.333</td><td>0.0498</td></tr>
+<tr><td>5</td><td>0.200</td><td>0.0067</td></tr>
+</table>
+
+<table>
+<tr><th>$k$</th><th>Chebyshev bound $1/k^2$</th><th>Normal</th><th>Exp(1)</th><th>Uniform(0,1)</th></tr>
+<tr><td>1.5</td><td>0.4444</td><td>0.1336</td><td>0.0821</td><td>0.1340</td></tr>
+<tr><td>2</td><td>0.2500</td><td>0.0455</td><td>0.0498</td><td>0</td></tr>
+<tr><td>3</td><td>0.1111</td><td>0.0027</td><td>0.0183</td><td>0</td></tr>
+<tr><td>4</td><td>0.0625</td><td>0.0001</td><td>0.0067</td><td>0</td></tr>
+</table>
+
+<p>The bounds are valid but loose: they use only the mean (Markov) or mean and variance (Chebyshev), so they have to cover the worst possible distribution with those moments. For the exponential the true tail decays like $e^{-a}$, while Markov only gives $1/a$. This is the price of generality, and the three-point example above shows that for some distribution the bound is attained.</p>
+
+<p><b>Application (weak law of large numbers).</b> Let $X_1,\dots,X_n$ be i.i.d. with mean $\mu$ and variance $\sigma^2$, and $\bar X_n$ their average: $E[\bar X_n]=\mu$, $\mathrm{Var}(\bar X_n)=\sigma^2/n$. Chebyshev gives
+$$P\big(|\bar X_n-\mu|\ge\varepsilon\big)\le\frac{\sigma^2}{n\varepsilon^2}\xrightarrow[n\to\infty]{}0 .$$
+For example, for $\mathrm{Uniform}(0,1)$ samples ($\sigma^2=1/12$) and $\varepsilon=0.1$, the bound is below $\delta=0.05$ as soon as $n\ge\frac{1}{12\cdot0.01\cdot0.05}\approx167$, and below $\delta=0.01$ for $n\ge834$. These are guaranteed sample sizes, not the smallest possible ones (the true required $n$ is much smaller).</p>
+
+<p style="margin-top:3rem"><a href="index.html">← back to the blog</a></p>
+
+</body>
+</html>
